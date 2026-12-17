@@ -155,3 +155,7 @@ input,input:focus-visible{background:none;border:0;outline:none;width:100%;color
 @media(max-width:390px){.trio .picbuttons svg{display:none}.trio .picbuttons:before{display:block}.switch{gap:16px}.tab{font-size:14px}.xmark{width:29px;font-size:8px}.brand{font-size:16px}nav{gap:11px}.brand img{width:27px;height:27px}.actions{gap:5px;padding-inline:13px}.actions button{padding-inline:8px}.hero-buttons{gap:16px}.dim{display:none}}
 @media(max-width:345px){.tab>span{display:none}.actions svg{display:none}.search-button{margin-left:4px}.brand{gap:5px}.hero-buttons .solid{padding-inline:10px}.hero-buttons{gap:10px}.brand img{width:24px;height:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.hero-buttons .to-photos{display:none}
+@media(max-width:880px){.hero-buttons .to-photos{display:inline-flex}.photos{scroll-margin-top:15px}.hero-buttons button svg{display:none}}
+@media(max-width:390px){.hero-buttons{gap:14px}.hero-buttons button{font-size:12px}.hero .solid{padding-inline:12px}}
+@media(max-width:346px){.hero-buttons{gap:10px}.hero .solid{font-size:12px;padding-inline:9px}.hero .solid svg{display:none}}

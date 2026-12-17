@@ -88,6 +88,7 @@ def build():
         meta={k:issue[k] for k in ('id','date','type','headline','summary','cutoff')}
         meta.update(topics=[n['title'] for n in issue['news']], keywords=[issue['xhs']['title'],*issue['xhs']['tags']],
                     size=pack.stat().st_size,version=digest(raw+pack.read_bytes())[:14])
+        meta['previews'] = all((root/'media'/uid/f'0{i}.webp').exists() for i in range(1,5))
         items.append(meta)
         print('OK',uid, len(issue['news']),'条新闻', len(seen),'张图')
     check(items,'缺少日报数据')

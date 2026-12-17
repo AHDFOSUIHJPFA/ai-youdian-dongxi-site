@@ -1,0 +1,49 @@
+/* Exercise all app actions with local HTML targets and a clipboard test double. */
+const fs=require("fs"),vm=require("vm"),assert=require("assert").strict, {resolve}=require("path")
+const dir=resolve(__dirname,'../docs')
+const clips=[],pics=[],files=[],e=new Map(),handlers={}
+function El(){return{innerHTML:'',open:false,value:'',hidden:false,showModal(){this.open=true},close(){this.open=false},select(){},focus(){},scrollIntoView(){},addEventListener(type,f){this[type]=f},append(){},remove(){},click(){files.push([this.download,fetch(this.href).then(r=>r.text())])},classList:{toggle(){}}}}
+const doc={body:El(),createElement:El,querySelectorAll(){return []},querySelector(s){if(!e.has(s))e.set(s,El());return e.get(s)},addEventListener(type,f){handlers[type]=f}}
+const loc={hash:"",pathname:"/",search:""}
+const c=vm.createContext({document:doc,location:loc,window:{addEventListener(){}},scrollTo(){},history:{pushState(_x,_y,url){loc.hash=url.includes('#')?'#'+url.split('#')[1]:''}},fetch:async url=>new Response(fs.readFileSync(resolve(dir,url.split('?')[0]))),Blob,URL,ClipboardItem:class {constructor(data){this.x=data['image/png']}},navigator:{clipboard:{async writeText(txt){clips.push(txt)},async write([it]){pics.push(await (await it.x).arrayBuffer())}}},clearTimeout(){},setTimeout(){}})
+const run=src=>vm.runInContext(src,c)
+const delay=()=>new Promise(r=>setImmediate(r))
+const element=s=>doc.querySelector(s)
+const act=async (command,props={})=>{handlers.click({target:{closest(){return {dataset:{do:command,...props}}}}});await delay()}
+;(async()=>{
+ await run(fs.readFileSync(dir+'/app.js','utf8'))
+ const all=JSON.parse(fs.readFileSync(dir+'/index.json'))
+ assert.equal(run('issue.id'),all[0].id)
+ for(const m of all){
+   await act("archive");assert(element('#library').open)
+   element('#q').value=m.headline; element('#q').input()
+   assert(element('#results').innerHTML.includes(m.id))
+   await act('open',{id:m.id}); assert.equal(run('issue.id'),m.id)
+   const data=JSON.parse(fs.readFileSync(dir+'/issues/'+m.id+'.json'))
+   const html=element('#app').innerHTML
+   assert(html.includes(m.headline));assert.equal((html.match(/data-do="zoom"/g)||[]).length,4)
+   assert.equal((html.match(/target="_blank"/g)||[]).length,data.news.flatMap(n=>n.links).length)
+   for(const key of ['xhs','wechat']){
+      if(!data[key]) continue
+      await act('switch',{kind:key})
+      const p=data[key], f=[p.title,p.body,p.tags?.join(' ')].filter(Boolean).join('\n\n')
+      const options={title:p.title,body:p.body,full:f}
+      if (p.tags) options.tags=p.tags.join(' ')
+      for (const [part,text] of Object.entries(options)){
+         await act('text',{part});assert.equal(clips.at(-1),text)
+      }
+      await act('txt');assert.equal(await files.at(-1)[1],f)
+   }
+   for (let i=0;i<4;i++){
+      await act('zoom',{i});assert.equal(run('photo'),i);assert(element('#lightbox').innerHTML.includes('0'+(i+1)+'.png'))
+      await act('next');assert.equal(run('photo'),(i+1)%4)
+      await act('prev');assert.equal(run('photo'),i)
+      await act('picture',{i});assert.deepEqual(Buffer.from(pics.at(-1)),fs.readFileSync(dir+'/media/'+m.id+'/0'+(i+1)+'.png'))
+      element('#lightbox').close()
+   }
+   await act('photos');await act('news');await act('top')
+   console.log(m.id,'OK')
+ }
+ await act('latest');assert.equal(run('issue.id'),all[0].id)
+ console.log('Verified copy actions:',clips.length,'texts +',pics.length,'images. TXT downloads:',files.length)
+})().catch(e=>{console.error(e);process.exitCode=1})

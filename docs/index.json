@@ -19,7 +19,8 @@
       "#AI有点东西"
     ],
     "size": 5308085,
-    "version": "0483385c22dfe4"
+    "version": "0483385c22dfe4",
+    "previews": true
   },
   {
     "id": "2026-12-16",
@@ -42,7 +43,8 @@
       "#AI有点东西"
     ],
     "size": 10128729,
-    "version": "cd7e421eedc0d2"
+    "version": "cd7e421eedc0d2",
+    "previews": true
   },
   {
     "id": "2026-12-16-weekly",
@@ -67,6 +69,7 @@
       "#AI有点东西"
     ],
     "size": 6564715,
-    "version": "131b85f99a4c63"
+    "version": "131b85f99a4c63",
+    "previews": true
   }
 ]

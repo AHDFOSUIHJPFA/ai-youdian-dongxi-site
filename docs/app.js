@@ -22,6 +22,7 @@ let catalog=[], meta, issue, channel='xhs', photo=0, ticket=0, toastTimer
 const app=$('#app'), lib=$('#library'), box=$('#lightbox')
 const ver=m=>'?v='+m.version
 const src=(i,m=meta)=>`media/${m.id}/0${i+1}.png${ver(m)}`
+const preview=(i,m=meta)=>m.previews ? src(i,m).replace('.png?', '.webp?') : src(i,m)
 const zip=m=>`packs/${m.id}.zip${ver(m)}`
 const humanDay=d=>d.slice(0,4)+' 年 '+Number(d.slice(5,7))+' 月 '+Number(d.slice(8,10))+' 日'
 const goTop=()=>scrollTo({top:0,behavior:'instant'})
@@ -44,7 +45,7 @@ function imageActions(i){
 }
 function picture(p,i){
   return `<figure class="pic p${i}"><button class="zoom" data-do="zoom" data-i="${i}" aria-label="预览第 ${i+1} 张图片，${html(p.title)}">
-     <img src="${src(i)}" alt="${html(p.alt)}" decoding="async"><span>${ico('expand')}</span></button>${imageActions(i)}</figure>`
+     <img src="${preview(i)}" alt="${html(p.alt)}" decoding="async"><span>${ico('expand')}</span></button>${imageActions(i)}</figure>`
 }
 function newsCard(n,i){
   return `<article class="news-card">
@@ -75,11 +76,11 @@ function render(){
   document.title=j.headline+' · AI有点东西'
   $('#latest').classList.toggle('active',latest)
   $('#archive').classList.toggle('active',!latest)
-  const art=j.art ? `<img class="art" alt="" src="media/${m.id}/hero.webp${ver(m)}">` : `<img class="coverart" alt="${html(j.images[3].alt)}" src="${src(3)}">`
+  const art=j.art ? `<img class="art" alt="" src="media/${m.id}/hero.webp${ver(m)}">` : `<img class="coverart" alt="${html(j.images[3].alt)}" src="${preview(3)}">`
   app.innerHTML=`<section class="hero"><div class="intro">
-   <div class="eyebrow"><span class="badge"><i></i> AI ${html(j.type)}</span>${humanDay(j.date)} <span class="line"></span><span class="dim">${j.cutoff.includes(':')?'北京 '+html(j.cutoff.match(/\d\d:\d\d/)?.[0]||'')+' 截稿':'截至 '+html(j.cutoff)}</span></div>
+   <div class="eyebrow"><span class="badge"><i></i> AI ${html(j.type)}</span>${humanDay(j.date)} <span class="line"></span><span class="dim">${j.cutoff.includes(':')?'北京时间 '+html(j.cutoff.match(/\d\d:\d\d/)?.[0]||'')+' 截稿':'截至 '+html(j.cutoff)}</span></div>
    <h1>${html(j.headline)}</h1><p>${html(j.summary)}</p>
-   <div class="hero-buttons"><a class="solid" href="${zip(m)}" download="AI有点东西-${m.id}.zip" title="${(m.size/1048576).toFixed(1)} MB">${ico('download')}下载整期 ZIP</a><button data-do="news">新闻来源 ${ico('arrow')}</button></div>
+   <div class="hero-buttons"><a class="solid" href="${zip(m)}" download="AI有点东西-${m.id}.zip" title="${(m.size/1048576).toFixed(1)} MB">${ico('download')}下载整期 ZIP</a><button data-do="photos" class="to-photos">配图素材</button><button data-do="news">新闻来源 ${ico('arrow')}</button></div>
   </div><div class="visual">${art}</div></section>
   <div class="columns">
   <section class="card" id="compose" aria-label="平台文案"></section>
@@ -98,7 +99,7 @@ function render(){
   renderNote()
 }
 function row(m){
-  return `<button class="issue-row" data-do="open" data-id="${m.id}"><img loading="lazy" alt="" src="${src(0,m)}"><span><small>${m.date}　AI ${html(m.type)}${m.id===catalog[0].id?'　· 最新':''}</small><b>${html(m.headline)}</b></span>${ico('next')}</button>`
+  return `<button class="issue-row" data-do="open" data-id="${m.id}"><img loading="lazy" alt="" src="${preview(0,m)}"><span><small>${m.date}　AI ${html(m.type)}${m.id===catalog[0].id?'　· 最新':''}</small><b>${html(m.headline)}</b></span>${ico('next')}</button>`
 }
 function results(){
   const clean=s=>s.toLowerCase().replace(/[\s\-./年月日，、·]/g,'')
@@ -115,6 +116,8 @@ function openLibrary(){
 function zoom(i){
   photo=(i+4)%4
   const img=issue.images[photo]
+  notice.hidden=true
+  document.body.append(notice)
   box.innerHTML=`<div class="light-head"><b>${photo+1} / 4　${html(img.title)}</b><button class="sq" data-do="close" aria-label="关闭预览">${ico('close')}</button></div>
     <div class="bigpic"><img src="${src(photo)}" alt="${html(img.alt)}"></div>
     <div class="light-controls"><button class="sq" data-do="prev" aria-label="上一张">${ico('prev')}</button>${imageActions(photo)}
@@ -201,6 +204,7 @@ document.addEventListener('click',event=>{
     case 'text':copyText(d.part);break
     case 'txt':txt();break
     case 'switch':channel=d.kind;renderNote();$('#compose [aria-pressed="true"]').focus({preventScroll:true});break
+    case 'photos':$('.photos').scrollIntoView();break
     case 'news':$('#news').focus({preventScroll:true});$('#news').scrollIntoView();break
     case 'picture':copyImage(Number(d.i));break
     case 'zoom':zoom(Number(d.i));break
