@@ -1,0 +1,72 @@
+[
+  {
+    "id": "2026-12-17",
+    "date": "2026-12-17",
+    "type": "日报",
+    "headline": "谷歌全双工 AI，能边看边听边说了？",
+    "summary": "Google 发布 Gemini Live 1 和 Gemini Live Duplex 1。后者能同时看画面、听你说话、开口回应。先看两款模型有何区别、谁能用。",
+    "cutoff": "2026-12-17 07:00",
+    "topics": [
+      "Google 发布 Gemini Live 1 和 Gemini Live Duplex 1",
+      "火山方舟列出 Seed 2.2 Turbo 与 Coze 2.2 Turbo"
+    ],
+    "keywords": [
+      "谷歌的 AI，能边看边听边说了？",
+      "#GoogleGemini",
+      "#AI语音",
+      "#多模态AI",
+      "#AI工具",
+      "#AI有点东西"
+    ],
+    "size": 5308085,
+    "version": "0483385c22dfe4"
+  },
+  {
+    "id": "2026-12-16",
+    "date": "2026-12-16",
+    "type": "日报",
+    "headline": "豆包世界模型，照片能逛了？",
+    "summary": "豆包 Seed-World 1.0 Preview 让人从一张照片出发，自己选择去哪儿。跟着橘猫拐进巷口，看看画面里哪些细节来自原图，哪些是 AI 想象。",
+    "cutoff": "2026-12-16 15:30",
+    "topics": [
+      "豆包世界模型 Seed-World 1.0 Preview",
+      "Google 发布 Gemini Decision 2",
+      "OpenAI 发布企业 AI 使用报告"
+    ],
+    "keywords": [
+      "豆包世界模型，照片能逛了？",
+      "#豆包",
+      "#世界模型",
+      "#AI新鲜事",
+      "#AI视频",
+      "#AI有点东西"
+    ],
+    "size": 10128729,
+    "version": "cd7e421eedc0d2"
+  },
+  {
+    "id": "2026-12-16-weekly",
+    "date": "2026-12-16",
+    "type": "周报",
+    "headline": "AI视频能拍60秒，先试这6秒",
+    "summary": "用一只耳机盒测试 6 秒视频，检查合盖声能否踩准动作、镜头转到背面后转轴是否还在。附可复制的分镜提示词。",
+    "cutoff": "2026-12-15",
+    "topics": [
+      "PixVerse V7",
+      "字节 Seed3D 3.0",
+      "Apple 智能随系统在国内推送",
+      "DeepSeek V4.1 Flash 1214",
+      "OpenAI Skydive"
+    ],
+    "keywords": [
+      "AI视频能拍60秒，先试这6秒",
+      "#AI视频",
+      "#AI工具",
+      "#提示词分享",
+      "#电商拍摄",
+      "#AI有点东西"
+    ],
+    "size": 6564715,
+    "version": "131b85f99a4c63"
+  }
+]

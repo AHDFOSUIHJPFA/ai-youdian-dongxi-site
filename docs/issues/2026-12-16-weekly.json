@@ -1,0 +1,147 @@
+{
+  "id": "2026-12-16-weekly",
+  "date": "2026-12-16",
+  "type": "周报",
+  "headline": "AI视频能拍60秒，先试这6秒",
+  "summary": "用一只耳机盒测试 6 秒视频，检查合盖声能否踩准动作、镜头转到背面后转轴是否还在。附可复制的分镜提示词。",
+  "cutoff": "2026-12-15",
+  "xhs": {
+    "title": "AI视频能拍60秒，先试这6秒",
+    "body": "耳机盒还没合上，“咔哒”一声已经响完了。🙃\n\n要是你在一条 AI 广告里看到这一幕，后面的镜头再好看，是不是也有点出戏？\n\n这周有两条更新，刚好能拿同一只耳机盒来出题。\n\n🎬 第一题，声音能不能等一等盖子？\n\n12 月 15 日，PixVerse 发布 V7。测试模式下，一次最长能生成 60 秒带声音的视频。更让我想试的是，提示词里的时间点可以写到 0.1 秒。\n\n我会先拿 6 秒试这一段，下面这几句可以直接复制👇\n\n暖白桌面，微距拍一只打开的奶白色无线耳机盒，正面只有一颗绿灯。全程一个镜头，无音乐、无字幕。\n[0.0s] 对焦盒盖边缘，手指悬在上方。\n[1.5s] 指尖轻推，盖子缓慢落下，手指随即离开。\n[2.5s] 上下盖刚好贴合，同时响一声清脆的“咔哒”。\n[3.0s] 镜头沿桌面绕到盒子背面。\n[6.0s] 停在银色转轴特写。\n\n把视频放慢，看看声音响起的那一刻，盖子还有没有缝。时间点能写得很细，实际能不能卡准，得看回放。\n\n🔍 第二题，转过去还是同一只盒子吗？\n\n12 月 14 日，字节发布了 Seed3D 3.0。做 3D 模型时可以给 1 到 6 张参考图，还能单独精修某个部件。\n\n如果要先建模，我会留一张正面照交代绿灯在哪儿，再补一张背面照拍清转轴。只有一张正面美照，背面长什么样，就得靠 AI 猜了。\n\n你做 AI 视频时，最离谱的一次穿帮是什么？是声音抢跑，还是镜头一转，产品直接换了款？😂",
+    "tags": [
+      "#AI视频",
+      "#AI工具",
+      "#提示词分享",
+      "#电商拍摄",
+      "#AI有点东西"
+    ]
+  },
+  "wechat": null,
+  "news": [
+    {
+      "title": "PixVerse V7",
+      "summary": "测试模式可一次生成最长 60 秒的连续视频，带原生音频。支持按 0.1 秒标注动作和声音。",
+      "date": "2026-12-15",
+      "access": "PixVerse V7 测试模式支持最长 60 秒视频。",
+      "limits": "0.1 秒是指令标注精度，实际音画同步效果需要回放验证。文中为测试设计。",
+      "links": [
+        {
+          "name": "PixVerse",
+          "url": "https://pixverse.ai/zh/blog/pixverse-unveils-v7",
+          "date": "2026-12-15"
+        },
+        {
+          "name": "第一财经",
+          "url": "https://www.yicai.com/brief/103482569.html",
+          "date": "2026-12-15"
+        }
+      ],
+      "context": "主推。耳机盒合盖声有没有抢跑，读者能自己回放判断，分镜值得收藏。"
+    },
+    {
+      "title": "字节 Seed3D 3.0",
+      "summary": "支持 1 至 6 张参考图生成 3D 模型，可对选定部件单独精修。",
+      "date": "2026-12-14",
+      "access": "可使用 1 至 6 张参考图生成 3D 模型并精修部件。",
+      "limits": "用于建模。没有拍到的背面细节仍需核对。",
+      "links": [
+        {
+          "name": "字节 Seed",
+          "url": "https://seed.bytedance.com/en/blog/introducing-seed3d-3-0-finer-detail-more-control",
+          "date": "2026-12-14"
+        },
+        {
+          "name": "IT之家",
+          "url": "https://www.ithome.com/1/041/766.htm",
+          "date": "2026-12-14"
+        }
+      ],
+      "context": "同篇延伸。用同一只耳机盒讲清补拍背面的意义，区分建模和视频生成。"
+    },
+    {
+      "title": "Apple 智能随系统在国内推送",
+      "summary": "国内用户随 iOS 27.3 获得首批功能，需兼容设备。照片可用自然语言搜索，千问可选接入。",
+      "date": "2026-12-15",
+      "access": "国内随 iOS 27.3 推送首批功能，千问可选接入。",
+      "limits": "需使用兼容设备，具体功能依系统与地区而定。",
+      "links": [
+        {
+          "name": "Apple 支持",
+          "url": "https://support.apple.com/zh-cn/127035",
+          "date": "2026-12-14"
+        },
+        {
+          "name": "IT之家",
+          "url": "https://www.ithome.com/1/041/820.htm",
+          "date": "2026-12-15"
+        }
+      ],
+      "context": "备选。用“找出在湖边拍的那张合照”开场，配适用机型和设置清单。"
+    },
+    {
+      "title": "DeepSeek V4.1 Flash 1214",
+      "summary": "网页、App 和 API 同步更新。自动操作电脑需要适配的智能体框架与相应权限。",
+      "date": "2026-12-14",
+      "access": "网页、App 和 API 同步更新。",
+      "limits": "操作电脑还需适配的智能体框架与相应权限。",
+      "links": [
+        {
+          "name": "DeepSeek",
+          "url": "https://api-docs.deepseek.com/zh-cn/updates/",
+          "date": "2026-12-14"
+        },
+        {
+          "name": "阿里云百炼",
+          "url": "https://docs.bailian.console.aliyun.com/zh/model-studio/newly-released-models",
+          "date": "2026-12-15"
+        }
+      ],
+      "context": "备选。回答“更新了 App 就能帮我点电脑吗”，适合做误区澄清。"
+    },
+    {
+      "title": "OpenAI Skydive",
+      "summary": "ChatGPT 的 Mac 客户端可在屏幕上圈出操作位置或执行动作。首发限 Mac，面向 Business Premium 和部分地区的 Pro 用户。",
+      "date": "2026-12-14",
+      "access": "首发覆盖 ChatGPT 的 Mac 客户端。",
+      "limits": "面向 Business Premium 和部分地区的 Pro 用户。",
+      "links": [
+        {
+          "name": "OpenAI",
+          "url": "https://openai.com/index/meet-skydive/",
+          "date": "2026-12-14"
+        },
+        {
+          "name": "TechCrunch",
+          "url": "https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/",
+          "date": "2026-12-14"
+        }
+      ],
+      "context": "备选。把找不到修图软件蒙版按钮的场景做成教程。"
+    }
+  ],
+  "images": [
+    {
+      "file": "01.png",
+      "title": "盖子还没合上，怎么就响了？",
+      "alt": "半开的耳机盒旁有橙色声波，用来检查声音是否抢跑。"
+    },
+    {
+      "file": "02.png",
+      "title": "这 6 秒怎么写",
+      "alt": "从推盖、合上到看转轴，按时间标记三个微距动作。"
+    },
+    {
+      "file": "03.png",
+      "title": "开拍前多拍哪一面",
+      "alt": "对比耳机盒正面的绿灯和背面的银色转轴，检查产品细节。"
+    },
+    {
+      "file": "04.png",
+      "title": "AI 视频先看这 6 秒",
+      "alt": "米白色耳机盒将要合上，橙色声波贴近盖缝。"
+    }
+  ],
+  "window": "2026-12-09 — 2026-12-15",
+  "sourceNote": "日期按原文署名记录，国内推送单列北京时间。Apple 支持页标注 12 月 14 日，国内正式版推送见 15 日报道。DeepSeek 于 14 日更新，15 日是百炼上架日。",
+  "pitch": "声音抢跑、产品转到背面就变样，两个问题都能在手机上看出来。读者可以带走一段 6 秒分镜，拿自己的素材试。下文是测试设计，未做实测。"
+}
