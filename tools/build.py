@@ -71,6 +71,13 @@ def build():
             seen.add(digest(data))
             content[f'{idx+1:02d}-'+['小红书首图','小红书内页','小红书收藏图','公众号封面'][idx]+'.png'] = data
         check(len(seen)==4,'配图重复')
+        if issue.get('compare'):
+            check(len(issue['compare'])==2 and all(issue['compare']), '对照图说明应有两条')
+            for src, name in [('hero.webp','05-对照原图.webp'),('after.webp','06-对照改图.webp')]:
+                pic=(root/'media'/uid/src).read_bytes()
+                check(pic[:4]==b'RIFF' and pic[8:12]==b'WEBP' and digest(pic) not in seen, '对照图无效或重复')
+                seen.add(digest(pic))
+                content[name]=pic
         pack = root/'packs'/(uid+'.zip')
         pack.parent.mkdir(exist_ok=True)
         if not historical and '--check' not in sys.argv:
@@ -90,7 +97,7 @@ def build():
                     size=pack.stat().st_size,version=digest(raw+pack.read_bytes())[:14])
         meta['previews'] = all((root/'media'/uid/f'0{i}.webp').exists() for i in range(1,5))
         items.append(meta)
-        print('OK',uid, len(issue['news']),'条新闻', len(seen),'张图')
+        print('OK',uid, len(issue['news']),'条新闻', len(seen),'张图（含可选对照图）')
     check(items,'缺少日报数据')
     items.sort(key=lambda x:(x['date'],x['type']=='日报'),reverse=True)
     index = root/'index.json'

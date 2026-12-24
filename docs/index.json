@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-24",
+    "date": "2026-12-24",
+    "type": "日报",
+    "headline": "只让 AI 加场雨，谁动了车灯？",
+    "summary": "看完 OpenAI 的 GPT-Ada 动画演示，我用 ChatGPT 给一张小熊猫的图加了雨。拖动分界线，看看三颗衣扣、信封上的红蜡封，还有左下角那盏车灯。",
+    "cutoff": "2026-12-24 07:00",
+    "topics": [
+      "OpenAI 公开 GPT-Ada 可编辑三维动画演示",
+      "ChatCut 接入可灵 4.0 与 Flash 的源视频编辑",
+      "面壁智能与 OpenBMB 展示 MiniCPM-o 5.5"
+    ],
+    "keywords": [
+      "只让AI加场雨，谁动了车灯？",
+      "#AI修图",
+      "#提示词分享",
+      "#AI视频制作",
+      "#GPTAda",
+      "#AI有点东西"
+    ],
+    "size": 2907843,
+    "version": "0ac6d39345fd5d",
+    "previews": true
+  },
+  {
     "id": "2026-12-23",
     "date": "2026-12-23",
     "type": "日报",

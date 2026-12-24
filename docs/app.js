@@ -71,17 +71,43 @@ function renderNote(){
     ${!issue.wechat?'<p class="muted">这期周报只收录了小红书笔记和配图。</p>':''}
   </div>`
 }
+function comparison(m, labels){
+  const [before,after]=labels.map(html)
+  const path='media/'+m.id+'/'
+  return `<figure class="compare">
+    <div class="pair" style="--split:50%">
+      <img src="${path}after.webp${ver(m)}" alt="${after}">
+      <img class="original" src="${path}hero.webp${ver(m)}" alt="${before}">
+      <span aria-hidden="true"></span>
+      <input id="compare-range" type="range" min="0" max="100" value="50" aria-label="调整前后画面分界" aria-valuetext="原图 50%，改图 50%">
+    </div>
+    <figcaption><button data-do="split" data-at="100">看原图</button>
+      <button data-do="split" data-at="50">↔ 拖动对比</button>
+      <button data-do="split" data-at="0">看改图</button></figcaption>
+  </figure>`
+}
+function splitAt(value){
+  const control=$('#compare-range')
+  if(!control)return
+  control.value=value
+  control.parentElement.style.setProperty('--split',control.value+'%')
+  control.previousElementSibling.hidden=control.value==='100'||control.value==='0'
+  control.setAttribute('aria-valuetext','原图 '+control.value+'%，改图 '+(100-control.value)+'%')
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='compare-range')splitAt(e.target.value)
+})
 function render(){
   const j=issue,m=meta, latest=m.id===catalog[0].id
   document.title=j.headline+' · AI有点东西'
   $('#latest').classList.toggle('active',latest)
   $('#archive').classList.toggle('active',!latest)
   const art=j.art ? `<img class="art" alt="" src="media/${m.id}/hero.webp${ver(m)}">` : `<img class="coverart" alt="${html(j.images[3].alt)}" src="${preview(3)}">`
-  app.innerHTML=`<section class="hero"><div class="intro">
+  app.innerHTML=`<section class="hero${j.compare?' with-compare':''}"><div class="intro">
    <div class="eyebrow"><span class="badge"><i></i> AI ${html(j.type)}</span>${humanDay(j.date)} <span class="line"></span><span class="dim">${j.cutoff.includes(':')?'北京时间 '+html(j.cutoff.match(/\d\d:\d\d/)?.[0]||'')+' 截稿':'截至 '+html(j.cutoff)}</span></div>
    <h1>${html(j.headline)}</h1><p>${html(j.summary)}</p>
    <div class="hero-buttons"><a class="solid" href="${zip(m)}" download="AI有点东西-${m.id}.zip" title="${(m.size/1048576).toFixed(1)} MB">${ico('download')}下载整期 ZIP</a><button data-do="photos" class="to-photos">配图素材</button><button data-do="news">新闻来源 ${ico('arrow')}</button></div>
-  </div><div class="visual">${art}</div></section>
+  </div>${j.compare?comparison(m,j.compare):`<div class="visual">${art}</div>`}</section>
   <div class="columns">
   <section class="card" id="compose" aria-label="平台文案"></section>
   <aside class="card photos"><h2>${ico('image')}配图素材<span>4 张</span></h2>
@@ -195,6 +221,7 @@ document.addEventListener('click',event=>{
   }
   const d=b.dataset
   switch(d.do){
+    case 'split':splitAt(d.at);break
     case 'top':goTop();break
     case 'latest':openIssue(catalog[0]?.id);break
     case 'retry':load();break

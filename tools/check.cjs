@@ -23,6 +23,17 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
    const html=element('#app').innerHTML
    assert(html.includes(m.headline));assert.equal((html.match(/data-do="zoom"/g)||[]).length,4)
    assert.equal((html.match(/target="_blank"/g)||[]).length,data.news.flatMap(n=>n.links).length)
+   if(data.compare){
+     assert(html.includes('id="compare-range"') && html.includes('/after.webp'))
+     let value=''
+     const slider=element('#compare-range')
+     Object.assign(slider,{id:'compare-range',parentElement:{style:{setProperty(k,v){value=v}}},previousElementSibling:{},setAttribute(k,v){this[k]=v}})
+     for(const at of ['0','50','100']){
+       await act('split',{at});assert.equal(value,at+'%');assert.equal(slider.previousElementSibling.hidden,at!=='50')
+     }
+     slider.value='37'; handlers.input({target:slider});assert.equal(value,'37%')
+     assert.equal(slider['aria-valuetext'],'原图 37%，改图 63%')
+   }else assert(!html.includes('id="compare-range"'))
    for(const key of ['xhs','wechat']){
       if(!data[key]) continue
       await act('switch',{kind:key})
