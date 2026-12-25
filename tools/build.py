@@ -78,6 +78,18 @@ def build():
                 check(pic[:4]==b'RIFF' and pic[8:12]==b'WEBP' and digest(pic) not in seen, '对照图无效或重复')
                 seen.add(digest(pic))
                 content[name]=pic
+        if issue.get('audioTest'):
+            check(not issue.get('compare'), '本期题图仅支持一种互动形式')
+            for src, name in [('listen.mp4','05-小熊猫邮差听辨挑战.mp4'),('a.mp3','06-A版混音.mp3'),('b.mp3','07-B版混音.mp3')]:
+                data = (root/'media'/uid/src).read_bytes()
+                check(len(data)>1000 and digest(data) not in seen, '音视频文件无效或重复')
+                check((data[4:8]==b'ftyp') if src.endswith('.mp4') else
+                      (data[:3]==b'ID3' or data[0]==255), '音视频格式不匹配')
+                content[name]=data
+            check(content['06-A版混音.mp3']!=content['07-B版混音.mp3'], '两版声音相同')
+            for src in ('a.wav','b.wav'):
+                wav=(root/'media'/uid/src).read_bytes()
+                check(wav[:4]==b'RIFF' and wav[8:12]==b'WAVE', 'WAV 无效')
         pack = root/'packs'/(uid+'.zip')
         pack.parent.mkdir(exist_ok=True)
         if not historical and '--check' not in sys.argv:

@@ -97,17 +97,40 @@ function splitAt(value){
 document.addEventListener('input',e=>{
   if(e.target.id==='compare-range')splitAt(e.target.value)
 })
+function listening(m){
+  const p='media/'+m.id+'/'
+  return `<figure class="sound-clip">
+    <video id="soundFilm" playsinline controls preload="metadata" aria-label="小熊猫邮差听辨短片，前 8 秒是 A 版，后 8 秒是 B 版" poster="${preview(0,m)}" src="${p}listen.mp4${ver(m)}"></video>
+  </figure>`
+}
+function soundActions(m){
+  const p='media/'+m.id+'/'
+  const mix=(id,label)=>`<span>${label} 版 <a href="${p}${id}.mp3${ver(m)}" download="${m.id}-${id}.mp3" aria-label="下载 ${label} 版 MP3">MP3</a> · <a href="${p}${id}.wav${ver(m)}" download="${m.id}-${id}.wav" aria-label="下载 ${label} 版 WAV">WAV</a></span>`
+  return `<div class="listen-actions">
+    <button data-do="listen" data-at="0"><span aria-hidden="true">▶</span> 从 A 开始</button>
+    <button data-do="listen" data-at="8"><span aria-hidden="true">▶</span> 从 B 开始</button>
+    <a href="${p}listen.mp4${ver(m)}" download="小熊猫邮差-${m.id}.mp4">${ico('download')}16 秒短片</a>
+  </div><div class="mix-links">${mix('a','A')}${mix('b','B')}</div>`
+}
+function playVersion(at){
+  const film=$('#soundFilm')
+  if(!film)return
+  film.currentTime=Number(at)
+  film.play().catch(()=>toast('请点短片上的播放键，或下载后试听'))
+  film.scrollIntoView({block:'nearest'})
+}
 function render(){
   const j=issue,m=meta, latest=m.id===catalog[0].id
   document.title=j.headline+' · AI有点东西'
   $('#latest').classList.toggle('active',latest)
   $('#archive').classList.toggle('active',!latest)
   const art=j.art ? `<img class="art" alt="" src="media/${m.id}/hero.webp${ver(m)}">` : `<img class="coverart" alt="${html(j.images[3].alt)}" src="${preview(3)}">`
-  app.innerHTML=`<section class="hero${j.compare?' with-compare':''}"><div class="intro">
+  app.innerHTML=`<section class="hero${j.audioTest?' with-sound':j.compare?' with-compare':''}"><div class="intro">
    <div class="eyebrow"><span class="badge"><i></i> AI ${html(j.type)}</span>${humanDay(j.date)} <span class="line"></span><span class="dim">${j.cutoff.includes(':')?'北京时间 '+html(j.cutoff.match(/\d\d:\d\d/)?.[0]||'')+' 截稿':'截至 '+html(j.cutoff)}</span></div>
    <h1>${html(j.headline)}</h1><p>${html(j.summary)}</p>
+   ${j.audioTest?soundActions(m):''}
    <div class="hero-buttons"><a class="solid" href="${zip(m)}" download="AI有点东西-${m.id}.zip" title="${(m.size/1048576).toFixed(1)} MB">${ico('download')}下载整期 ZIP</a><button data-do="photos" class="to-photos">配图素材</button><button data-do="news">新闻来源 ${ico('arrow')}</button></div>
-  </div>${j.compare?comparison(m,j.compare):`<div class="visual">${art}</div>`}</section>
+  </div>${j.audioTest?listening(m):j.compare?comparison(m,j.compare):`<div class="visual">${art}</div>`}</section>
   <div class="columns">
   <section class="card" id="compose" aria-label="平台文案"></section>
   <aside class="card photos"><h2>${ico('image')}配图素材<span>4 张</span></h2>
@@ -221,6 +244,7 @@ document.addEventListener('click',event=>{
   }
   const d=b.dataset
   switch(d.do){
+    case 'listen':playVersion(d.at);break
     case 'split':splitAt(d.at);break
     case 'top':goTop();break
     case 'latest':openIssue(catalog[0]?.id);break

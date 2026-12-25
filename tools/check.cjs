@@ -23,6 +23,16 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
    const html=element('#app').innerHTML
    assert(html.includes(m.headline));assert.equal((html.match(/data-do="zoom"/g)||[]).length,4)
    assert.equal((html.match(/target="_blank"/g)||[]).length,data.news.flatMap(n=>n.links).length)
+   if(data.audioTest){
+     for(const f of ['listen.mp4','a.wav','a.mp3','b.wav','b.mp3']){
+       assert(html.includes('media/'+m.id+'/'+f+'?v='+m.version))
+     }
+     assert(html.includes('id="soundFilm"')&&html.includes('playsinline controls'))
+     const film=element('#soundFilm'),starts=[]
+     film.play=async()=>{starts.push(film.currentTime)}
+     for(const at of ['8','0'])await act('listen',{at})
+     assert.deepEqual(starts,[8,0])
+   }else assert(!html.includes('id="soundFilm"'))
    if(data.compare){
      assert(html.includes('id="compare-range"') && html.includes('/after.webp'))
      let value=''
