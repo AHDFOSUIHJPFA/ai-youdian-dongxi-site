@@ -76,15 +76,24 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
    const output=element('#app').innerHTML
    assert.equal(run('selectedDrop.date'),day.date)
    assert.equal((output.match(/<video /g)||[]).length,2)
-   assert.equal((output.match(/download="/g)||[]).length,4)
+   assert.equal((output.match(/(?:download|data-filename)="/g)||[]).length,4)
    assert.equal((output.match(/复制标题和话题<\/button>/g)||[]).length,2)
    assert(!output.includes('复制文案')&&!output.includes('竖屏'))
    assert.equal((output.match(/<span>60 秒<\/span><span>16:9<\/span>/g)||[]).length,2)
    for(const v of day.items){
      const id=v.model
      const path='douyin/'+day.date+'/'+id.toLowerCase()
-     for (const ext of ['mp4','jpg'])assert(output.includes(path+'.'+ext+'?v='))
-     assert(output.includes('download="'+id+'-'+day.date+'.mp4"'))
+     assert(output.includes(path+'.jpg?v='))
+     if(v.parts){
+       assert(output.includes('data-filename="'+id+'-'+day.date+'.mp4"'))
+       assert(output.includes((v.videoBitrate/1e6).toFixed(2)+' Mbps'))
+       assert(!output.includes(path+'.mp4?v='))
+       assert(run('validMovieParts('+JSON.stringify(v)+')'))
+       assert(!run('validMovieParts('+JSON.stringify({...v,videoBitrate:1500000})+')'))
+     }else{
+       assert(output.includes(path+'.mp4?v='))
+       assert(output.includes('download="'+id+'-'+day.date+'.mp4"'))
+     }
      assert.equal(v.duration,60)
      assert.equal(v.width,1920);assert.equal(v.height,1080)
      assert(output.includes('download="'+id+'-'+day.date+'-封面.jpg"'))

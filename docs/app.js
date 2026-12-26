@@ -123,6 +123,13 @@ function playVersion(at){
 // The product calendar is independent of news issue dates.
 let drops=[], selectedDrop, pendingDrops
 const onVideoPage=()=>/^#douyin(?:-\d{4}-\d{2}-\d{2})?$/.test(location.hash)
+function validMovieParts(v){
+  if(v.parts===undefined)return true
+  return Number.isSafeInteger(v.videoBitrate)&&v.videoBitrate>=8000000&&
+    Array.isArray(v.parts)&&v.parts.length>0&&v.parts.length<=99&&
+    v.parts.every(p=>Number.isSafeInteger(p.bytes)&&p.bytes>0&&/^[a-f0-9]{64}$/.test(p.sha256))&&
+    v.parts.reduce((sum,p)=>sum+p.bytes,0)===v.bytes
+}
 function videoIndex(){
   if(!pendingDrops)pendingDrops=fetchOK('douyin/index.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
     if(!Array.isArray(data))throw Error('视频目录异常')
@@ -130,7 +137,7 @@ function videoIndex(){
       d.items.length===2&&['AM60','AM30'].every((model,i)=>{
         const v=d.items[i]
         return v&&v.model===model&&typeof v.title==='string'&&v.title.trim()&&Array.isArray(v.tags)&&v.tags.length&&
-          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
+          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&validMovieParts(v)&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
       }))
     if(!good.length||good.length!==data.length)throw Error('视频资料不完整')
     drops=good.sort((a,b)=>b.date.localeCompare(a.date))
@@ -143,6 +150,108 @@ function movieFile(date,v,poster=false){
   const rev=(poster?v.posterSha256:v.sha256).slice(0,12)
   return `douyin/${date}/${v.model.toLowerCase()}.${ext}?v=${rev}`
 }
+// Both actions use the same checked bytes. Do not fetch a video until requested.
+async function assembleFilm(date,v,progress,signal){
+  const prefix=movieFile(date,v).split('?')[0]
+  const data=new Array(v.parts.length)
+  const loaded=v.parts.map(()=>0)
+  let next=0
+  async function readPart(i){
+    const p=v.parts[i]
+    const url=prefix+'.part'+String(i+1).padStart(2,'0')+'?v='+p.sha256.slice(0,12)
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        const r=await fetchOK(url,{signal,cache:attempt?'reload':'default'})
+        const buf=new Uint8Array(p.bytes)
+        let size=0
+        const reader=r.body.getReader()
+        while(true){
+          const {done,value}=await reader.read()
+          if(done)break
+          buf.set(value,size)
+          size+=value.length
+          loaded[i]=size
+          progress(loaded.reduce((a,b)=>a+b,0))
+        }
+        if(size!==p.bytes)throw Error('分段长度异常')
+        const hash=await crypto.subtle.digest('SHA-256',buf)
+        const hex=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+        if(hex!==p.sha256)throw Error('分段校验失败')
+        data[i]=new Blob([buf])
+        return
+      }catch(err){
+        if(signal.aborted||attempt===2)throw err
+        loaded[i]=0
+        await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)))
+      }
+    }
+  }
+  async function worker(){
+    while(next<data.length)await readPart(next++)
+  }
+  await Promise.all([worker(),worker(),worker()])
+  const video=new Blob(data,{type:'video/mp4'})
+  if(video.size!==v.bytes)throw Error('视频不完整')
+  return video
+}
+const closeFilms=[]
+function setupMovie(card,date,v){
+  const video=card.querySelector('video'),play=card.querySelector('.film-start')
+  const save=card.querySelector('.film-fetch'),label=play.querySelector('span')
+  const meta=save.querySelector('small'),size=meta.textContent
+  let url,active,download=false,preview=false,percentage=-1
+  function progress(bytes){
+    const p=Math.min(99,Math.floor(100*bytes/v.bytes))
+    if(p===percentage)return
+    percentage=p
+    label.textContent='加载中 '+p+'%'
+    meta.textContent=p+'%'
+  }
+  function storeFilm(){
+    const link=document.createElement('a')
+    link.href=url
+    link.download=save.dataset.filename
+    document.body.append(link)
+    link.click()
+    link.remove()
+  }
+  async function start(wantDownload){
+    if(url){if(wantDownload)storeFilm();return}
+    if(wantDownload)download=true
+    else preview=true
+    save.disabled=download
+    play.disabled=preview
+    if(active)return
+    active=new AbortController()
+    percentage=-1
+    progress(0)
+    try{
+      const file=await assembleFilm(date,v,progress,active.signal)
+      if(active.signal.aborted)return
+      url=URL.createObjectURL(file)
+      if(download)storeFilm()
+      if(!card.isConnected){setTimeout(()=>URL.revokeObjectURL(url),60000);return}
+      video.src=url
+      video.controls=true
+      play.hidden=true
+      if(preview)video.play().catch(()=>toast('已加载，请点播放'))
+    }catch{
+      if(!active.signal.aborted)toast(v.model+' 视频加载失败，点击重试')
+      active.abort()
+    }finally{
+      save.disabled=play.disabled=download=preview=false
+      label.textContent=''
+      meta.textContent=size
+      active=null
+    }
+  }
+  save.onclick=()=>start(true)
+  play.onclick=()=>start(false)
+  closeFilms.push(()=>{
+    if(!download)active?.abort()
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),60000)
+  })
+}
 function promoEntry(){
   return `<button class="promo-entry" data-do="video"><span class="entry-icon">${ico('film')}</span>
     <strong>抖音视频</strong><span class="entry-products">AM60 <i></i> AM30</span>
@@ -152,12 +261,17 @@ function promoEntry(){
 function videoCard(v,date){
   const id=v.model
   const copy=(part,label,cls='')=>`<button class="${cls}" data-do="copy-video" data-model="${id}" data-part="${part}" aria-label="${id} ${label}">${ico('copy')}${label}</button>`
-  const size=(v.bytes/1048576).toFixed(1)+' MB'
+  const size=(v.bytes/1000000).toFixed(1)+' MB'
   const cover=movieFile(date,v,true)
   const film=movieFile(date,v)
+  const quality=v.parts?'<span class="film-rate">'+(v.videoBitrate/1e6).toFixed(2)+' Mbps</span>':''
+  const play=v.parts?`<button class="film-start" aria-label="播放 ${id} 高码率视频"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 L19 12 L8 19 Z"/></svg><span aria-live="polite"></span></button>`:''
+  const save=v.parts?
+    `<button class="ghost film-fetch" aria-label="下载 ${id} 高码率视频（MP4，${size}）" data-filename="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></button>`:
+    `<a class="ghost" aria-label="下载 ${id} 视频（MP4，${size}）" href="${film}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>`
   return `<article class="card movie-card" id="film-${id}" aria-label="${id} 宣传视频">
-    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P</span></div>
-    <div class="screen"><video playsinline controls preload="none" aria-label="${id} · ${html(v.title)}" poster="${cover}" src="${film}"></video></div>
+    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P</span>${quality}</div>
+    <div class="screen"><video playsinline preload="none" aria-label="${id} · ${html(v.title)}" poster="${cover}" ${v.parts?'':('controls src="'+film+'"')}></video>${play}</div>
     <div class="movie-info">
       <div class="movie-label">抖音标题${copy('title','复制标题')}</div>
       <h3>${html(v.title)}</h3>
@@ -165,7 +279,7 @@ function videoCard(v,date){
       <p class="hashes">${v.tags.map(t=>`<span>${html(t)}</span>`).join(' ')}</p>
     </div>
     <div class="movie-actions">
-      <a class="ghost" aria-label="下载 ${id} 视频（MP4，${size}）" href="${film}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>
+      ${save}
       <a class="ghost" aria-label="下载 ${id} 封面（JPG，1920 × 1080）" href="${cover}" download="${id}-${date}-封面.jpg">${ico('image')}下载封面</a>
       ${copy('both','复制标题和话题','solid copy-both')}
     </div>
@@ -191,6 +305,10 @@ function showMovies(day){
   const picker=$('#movie-date')
   if(picker)picker.onchange=()=>openIssue('douyin-'+picker.value)
   const players=document.querySelectorAll('.movie-card video')
+  day.items.forEach(v=>{
+    const card=$('#film-'+v.model)
+    if(v.parts&&card?.querySelector)setupMovie(card,day.date,v)
+  })
   players.forEach(v=>{
     v.onplay=()=>players.forEach(p=>{if(p!==v)p.pause()})
     v.onerror=()=>toast('预览暂时无法播放，请尝试下载视频')
@@ -320,6 +438,7 @@ function txt(){
   setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
 async function load(targetModel){
+  closeFilms.splice(0).forEach(close=>close())
   const t=++ticket
   const video=onVideoPage()
   try{

@@ -15,9 +15,40 @@
         "duration": 60,
         "width": 1920,
         "height": 1080,
-        "bytes": 13356705,
-        "sha256": "72c05333d2ce41ab9df9330f6643428eb4f900d8d92a0721cb72d95f4c810afa",
-        "posterSha256": "d8cee3b8414ebea619da61bf28349c35c3b29986d817230df917dcebd3515c35"
+        "bytes": 83571359,
+        "sha256": "62fc067ec495e9f074d1259f76f735883e007e0f2e21d3ca758d3b124a8ba25b",
+        "posterSha256": "d8cee3b8414ebea619da61bf28349c35c3b29986d817230df917dcebd3515c35",
+        "videoBitrate": 10932644,
+        "parts": [
+          {
+            "bytes": 12582912,
+            "sha256": "4ed3f0b123b94a15cb5a2aef14cba2033004dfb661556ccabfeaaeffaea2e94f"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "49d237192dd65daaeac0d56d0728906bdd0c9a09d185fe7c4e3b5f20dfcbeee1"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "ef60e721e1a0eced2203fe33b9b885bd4ade94b86b4145e91e2f6fe77b181a6c"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "7dcfba7e2bf524bf2f448f13c45187223ef80eb448eb45743a9996b2a443832b"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "ed05066ff1e6065065b08ad87e8221f38b25547d827e1130d1252d9bf5dde534"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "ba29ff7ef640c3ae455844543bba52e944bdbf227fe96c04518d3a3f9c1a79d6"
+          },
+          {
+            "bytes": 8073887,
+            "sha256": "42c8c541e43a9c346fd762f9ca0aeeeeeee986045bc0b27649edc9a83753d2fd"
+          }
+        ]
       },
       {
         "title": "对着鼠标说一句话，能做出太空旅行 PPT 吗？",
@@ -32,9 +63,36 @@
         "duration": 60,
         "width": 1920,
         "height": 1080,
-        "bytes": 12938314,
-        "sha256": "0954c6e780e7fffb47f8e3f33ea818ac5e6e1952880132a4303b2b37f737808e",
-        "posterSha256": "796c3ceedcacb23767467875729ee36fea46d9e7775a98949f528c69495bb343"
+        "bytes": 73998671,
+        "sha256": "98659a3a9408177a0169de08f2e47a80117929531d2dcc672672e246f53b623b",
+        "posterSha256": "796c3ceedcacb23767467875729ee36fea46d9e7775a98949f528c69495bb343",
+        "videoBitrate": 9649272,
+        "parts": [
+          {
+            "bytes": 12582912,
+            "sha256": "4f3faad0ea558965b40024fd9a35bf804334def62416d7149c9f00f2f85bfcbd"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "5f72e6d28e932037cb3ab567de68ef3eb1b97cab36363e11636224622135e58b"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "67470712c4e8da31b4f58015337c663f072e65457da478021415943a9d9b5f22"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "205ae59514c201a545aaf5b3139bf823f7648f1f854101787dda7f9cfb9c1c04"
+          },
+          {
+            "bytes": 12582912,
+            "sha256": "c6f37e6808c0b23d18e76b2a9b4ba8394ae1669781d5685f5201d19e7da1e5d0"
+          },
+          {
+            "bytes": 11084111,
+            "sha256": "38a3c577c2ef154d41cbf7f76da47cf048108828bab0740ddf88336707d93dfa"
+          }
+        ]
       }
     ]
   }

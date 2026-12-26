@@ -6,10 +6,13 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 
 BASE = Path(__file__).resolve().parents[1] / 'docs' / 'douyin'
 INDEX = BASE / 'index.json'
 MODELS = ('AM60', 'AM30')
+PART_BYTES = 12 * 1024 * 1024
+MIN_VIDEO_BITRATE = 8_000_000
 
 
 def require(ok, message):
@@ -38,9 +41,7 @@ def validate_copy(v):
     require(not any(m in content.upper() for m in MODELS if m != v['model']), '标题或话题中出现其他型号')
 
 
-def media_info(day, model):
-    stem = BASE / date_key(day) / model.lower()
-    mp4, image = stem.with_suffix('.mp4'), stem.with_suffix('.jpg')
+def media_info(mp4, image, *, high_quality=True):
     data, poster = mp4.read_bytes(), image.read_bytes()
     info = inspect_file(mp4)
     require(data[4:8] == b'ftyp' and 0 < data.find(b'moov') < data.find(b'mdat'), '导出时请开启 MP4 faststart')
@@ -48,6 +49,10 @@ def media_info(day, model):
     vs = [s for s in streams if s['codec_type']=='video']
     audio = [s for s in streams if s['codec_type']=='audio']
     require(len(vs)==1 and vs[0]['codec_name']=='h264' and vs[0]['pix_fmt']=='yuv420p', '视频需为 H.264 yuv420p')
+    if high_quality:
+        rate = vs[0].get('bit_rate')
+        require(str(rate).isdigit() and int(rate) >= MIN_VIDEO_BITRATE,
+                f'{mp4.name} 视频轨平均码率需至少 8,000,000 bps，实际为 {rate} bps')
     require((vs[0]['width'],vs[0]['height']) == (1920,1080), '请导出 1920 × 1080 横屏')
     # A 1920 x 1080 frame without an aspect flag uses square pixels.
     require(vs[0].get('display_aspect_ratio') in (None,'N/A','16:9') and
@@ -63,8 +68,65 @@ def media_info(day, model):
             (cover['width'],cover['height'])==(1920,1080), '请提供一张 1920 × 1080 的 JPG 封面')
     subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(image),'-f','null','-'],check=True)
     subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(mp4),'-f','null','-'],check=True)
-    return dict(duration=int(duration), width=vs[0]["width"], height=vs[0]["height"], bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
-                posterSha256=hashlib.sha256(poster).hexdigest())
+    result = dict(duration=int(duration), width=vs[0]["width"], height=vs[0]["height"], bytes=len(data),
+                  sha256=hashlib.sha256(data).hexdigest(), posterSha256=hashlib.sha256(poster).hexdigest())
+    if high_quality:
+        result['videoBitrate'] = int(rate)
+    return result
+
+
+def part_name(model, number):
+    return f'{model.lower()}.mp4.part{number:02d}'
+
+
+def check_parts(v):
+    require(type(v.get('videoBitrate')) is int and v['videoBitrate'] >= MIN_VIDEO_BITRATE,
+            '索引中的视频轨码率应至少为 8,000,000 bps')
+    parts = v['parts']
+    require(isinstance(parts, list) and parts and type(v['bytes']) is int, '分片清单或成片大小无效')
+    require(len(parts) == (v['bytes'] + PART_BYTES - 1) // PART_BYTES, '分片数量与成片大小不符')
+    for i, part in enumerate(parts):
+        require(isinstance(part, dict) and type(part.get('bytes')) is int
+                and part['bytes'] == min(PART_BYTES, v['bytes'] - i * PART_BYTES), '分片大小不符合 12 MiB 规则')
+        require(isinstance(part.get('sha256'), str) and re.fullmatch('[a-f0-9]{64}', part['sha256']),
+                '分片 SHA-256 格式无效')
+
+
+def pack_video(folder, model, stage):
+    mp4 = folder / (model.lower() + '.mp4')
+    result = media_info(mp4, mp4.with_suffix('.jpg'))
+    parts, digest = [], hashlib.sha256()
+    with mp4.open('rb') as src:
+        while chunk := src.read(PART_BYTES):
+            path = stage / part_name(model, len(parts) + 1)
+            path.write_bytes(chunk)
+            digest.update(chunk)
+            parts.append({'bytes': len(chunk), 'sha256': hashlib.sha256(chunk).hexdigest()})
+    require(digest.hexdigest() == result['sha256'], f'{mp4.name} 在打包期间发生变化')
+    return dict(result, parts=parts)
+
+
+def verify_video(folder, v):
+    model = v['model']
+    image = folder / (model.lower() + '.jpg')
+    if 'parts' not in v:  # Existing monolithic releases keep their original validation rules.
+        info = media_info(image.with_suffix('.mp4'), image, high_quality=False)
+    else:
+        with TemporaryDirectory() as temp:
+            joined = Path(temp) / (model.lower() + '.mp4')
+            digest = hashlib.sha256()
+            with joined.open('wb') as dst:
+                for number, part in enumerate(v['parts'], 1):
+                    path = folder / part_name(model, number)
+                    require(path.is_file() and path.stat().st_size == part['bytes'], f'{path.name} 缺失或大小不符')
+                    chunk = path.read_bytes()
+                    require(hashlib.sha256(chunk).hexdigest() == part['sha256'], f'{path.name} 校验失败')
+                    dst.write(chunk)
+                    digest.update(chunk)
+            require(joined.stat().st_size == v['bytes'] and digest.hexdigest() == v['sha256'],
+                    f'{model} 拼接后与索引不一致')
+            info = media_info(joined, image)
+    require(all(v.get(k) == x for k, x in info.items()), f'{model} 索引与媒体文件不一致')
 
 
 def calendar(rows):
@@ -81,41 +143,85 @@ def calendar(rows):
             known.add(v['sha256'])
             require(all(re.fullmatch('[a-f0-9]{64}', v[key]) for key in ('sha256','posterSha256')), '校验值无效')
             require((v['duration'],v['width'],v['height'])==(60,1920,1080) and v['bytes']>0, '日期内成片格式不符')
+            if 'parts' in v:
+                check_parts(v)
+
+
+def part_files(row):
+    if not row:
+        return set()
+    return {part_name(item['model'], i) for item in row['items']
+            for i in range(1, len(item.get('parts', [])) + 1)}
+
+
+def install(stage, folder, previous, row, result, initial):
+    temp = stage / INDEX.name
+    temp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+    new, old = part_files(row), part_files(previous)
+    moved, installed = [], []
+    backup = stage / 'backup'
+    backup.mkdir()
+    require((INDEX.read_bytes() if INDEX.exists() else None) == initial, '索引发生变化，请重新合并')
+    try:
+        # Replace only this pair. Obsolete trailing parts are retired together with the old manifest.
+        for name in sorted(new | old):
+            path = folder / name
+            if path.exists():
+                path.replace(backup / name)
+                moved.append(name)
+            if name in new:
+                (stage / name).replace(path)
+                installed.append(name)
+        require((INDEX.read_bytes() if INDEX.exists() else None) == initial, '索引发生变化，请重新合并')
+        temp.replace(INDEX)
+    except BaseException:
+        for name in installed:
+            (folder / name).unlink(missing_ok=True)
+        for name in moved:
+            (backup / name).replace(folder / name)
+        raise
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('day', help='YYYY-MM-DD, Asia/Shanghai')
     parser.add_argument('--copy',type=Path,help='Local JSON mapping each model to title and tags')
+    parser.add_argument('--pack', action='store_true', help='Split high-bitrate masters into 12 MiB parts and update the calendar')
     args=parser.parse_args()
     day=date_key(args.day)
     initial=INDEX.read_bytes() if INDEX.exists() else None
     days=json.loads(initial) if initial is not None else []
     calendar(days)
     previous=next((d for d in days if d['date']==day), None)
-    if args.copy:
-        require(previous is None, '日期已存在，不覆盖。去掉 --copy 可校验成片')
-        supplied=json.loads(args.copy.read_text('utf8'))
-        require(set(supplied)==set(MODELS),'需要两款标题和话题')
-        day_data={'date':day,'items':[]}
-        for model in MODELS:
-            require(set(supplied[model])=={'title','tags'},'请仅提供标题和话题')
-            v={k:supplied[model][k] for k in ('title','tags')}
-            v['model']=model
-            validate_copy(v)
-            v.update(media_info(day, model))
-            day_data['items'].append(v)
-        result=sorted(days+[day_data],key=lambda d:d['date'],reverse=True)
-        calendar(result)
-        require((INDEX.read_bytes() if INDEX.exists() else None)==initial,'索引发生变化，请重新合并')
-        temp=INDEX.with_suffix('.tmp')
-        temp.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-        temp.replace(INDEX)
-    else:
+    folder = BASE / day
+    if not args.pack:
+        require(not args.copy, '新增日期请同时指定 --copy 和 --pack')
         require(previous is not None, '索引未收录该日期')
         for v in previous['items']:
-            info=media_info(day,v['model'])
-            require(all(v[k]==x for k,x in info.items()),'索引与媒体文件不一致')
+            verify_video(folder, v)
+    else:
+        if args.copy:
+            require(previous is None, '日期已存在。若只更换成片，请单用 --pack')
+            supplied = json.loads(args.copy.read_text('utf8'))
+            require(set(supplied) == set(MODELS), '需要两款标题和话题')
+            items = []
+            for model in MODELS:
+                require(set(supplied[model]) == {'title','tags'}, '请仅提供标题和话题')
+                v = dict(supplied[model], model=model)
+                validate_copy(v)
+                items.append(v)
+            day_data = {'date':day, 'items':items}
+        else:
+            require(previous is not None, '新增日期需提供 --copy')
+            day_data = dict(previous, items=[v.copy() for v in previous['items']])
+        with TemporaryDirectory(dir=BASE) as temp:
+            stage = Path(temp)
+            for v in day_data['items']:
+                v.update(pack_video(folder, v['model'], stage))
+            result = sorted([d for d in days if d['date'] != day] + [day_data],
+                            key=lambda d:d['date'], reverse=True)
+            calendar(result)
+            install(stage, folder, previous, day_data, result, initial)
     print('OK',day,'AM60 + AM30')
 
 
