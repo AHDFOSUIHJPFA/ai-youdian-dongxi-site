@@ -129,8 +129,8 @@ function videoIndex(){
     const good=data.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d?.date)&&Array.isArray(d.items)&&
       d.items.length===2&&['AM60','AM30'].every((model,i)=>{
         const v=d.items[i]
-        return v&&v.model===model&&v.title&&v.caption&&Array.isArray(v.tags)&&v.tags.length&&
-          v.duration>0&&v.bytes>0&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
+        return v&&v.model===model&&typeof v.title==='string'&&v.title.trim()&&Array.isArray(v.tags)&&v.tags.length&&
+          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
       }))
     if(!good.length||good.length!==data.length)throw Error('视频资料不完整')
     drops=good.sort((a,b)=>b.date.localeCompare(a.date))
@@ -139,33 +139,35 @@ function videoIndex(){
   return pendingDrops
 }
 function movieFile(date,v,poster=false){
-  const ext=poster?'webp':'mp4'
+  const ext=poster?'jpg':'mp4'
   const rev=(poster?v.posterSha256:v.sha256).slice(0,12)
   return `douyin/${date}/${v.model.toLowerCase()}.${ext}?v=${rev}`
 }
 function promoEntry(){
   return `<button class="promo-entry" data-do="video"><span class="entry-icon">${ico('film')}</span>
     <strong>抖音视频</strong><span class="entry-products">AM60 <i></i> AM30</span>
-    <span class="entry-hint">看视频、下载 MP4、复制文案和话题</span>
+    <span class="entry-hint">下载横屏视频和封面，复制标题和话题</span>
     <span class="entry-right"><span id="promo-date"></span>${ico('arrow')}</span></button>`
 }
 function videoCard(v,date){
   const id=v.model
   const copy=(part,label,cls='')=>`<button class="${cls}" data-do="copy-video" data-model="${id}" data-part="${part}" aria-label="${id} ${label}">${ico('copy')}${label}</button>`
   const size=(v.bytes/1048576).toFixed(1)+' MB'
+  const cover=movieFile(date,v,true)
+  const film=movieFile(date,v)
   return `<article class="card movie-card" id="film-${id}" aria-label="${id} 宣传视频">
-    <div class="movie-heading"><h2>${id}</h2><span>${Math.round(v.duration)} 秒</span><span>9:16</span><span>1080P</span></div>
-    <div class="movie-body">
-      <div class="screen"><video playsinline controls preload="none" aria-label="${id} · ${html(v.title)}" poster="${movieFile(date,v,true)}" src="${movieFile(date,v)}"></video></div>
-      <div class="movie-info">
-        <h3>${html(v.title)}</h3>
-        <div class="movie-label">抖音文案${copy('caption','复制文案')}</div>
-        <p class="caption">${html(v.caption)}</p>
-        <div class="movie-label">话题${copy('tags','复制话题')}</div>
-        <p class="hashes">${v.tags.map(t=>`<span>${html(t)}</span>`).join(' ')}</p>
-      </div>
-      <a class="ghost save-movie" aria-label="下载 ${id} 视频（MP4，${size}）" href="${movieFile(date,v)}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>
-      ${copy('both','复制文案和话题','solid copy-both')}
+    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P</span></div>
+    <div class="screen"><video playsinline controls preload="none" aria-label="${id} · ${html(v.title)}" poster="${cover}" src="${film}"></video></div>
+    <div class="movie-info">
+      <div class="movie-label">抖音标题${copy('title','复制标题')}</div>
+      <h3>${html(v.title)}</h3>
+      <div class="movie-label">话题${copy('tags','复制话题')}</div>
+      <p class="hashes">${v.tags.map(t=>`<span>${html(t)}</span>`).join(' ')}</p>
+    </div>
+    <div class="movie-actions">
+      <a class="ghost" aria-label="下载 ${id} 视频（MP4，${size}）" href="${film}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>
+      <a class="ghost" aria-label="下载 ${id} 封面（JPG，1920 × 1080）" href="${cover}" download="${id}-${date}-封面.jpg">${ico('image')}下载封面</a>
+      ${copy('both','复制标题和话题','solid copy-both')}
     </div>
   </article>`
 }
@@ -184,7 +186,7 @@ function showMovies(day){
     ${!latest?'<button class="back-latest" data-do="video">回到最新</button>':''}</div>
     <div class="film-shortcuts">${day.items.map(v=>`<button class="ghost" data-do="locate-film" data-model="${v.model}">${ico('film')}${v.model}</button>`).join('')}</div>
     <div class="movie-grid">${day.items.map(v=>videoCard(v,day.date)).join('')}</div>
-    <div class="movie-foot"><span>下载的是竖屏 MP4。复制后可直接粘贴到抖音发布页。</span><button data-do="latest">查看 AI 日报 ${ico('arrow')}</button></div>
+    <div class="movie-foot"><span>视频为 MP4，封面为 JPG，均为 1920 × 1080。</span><button data-do="latest">查看 AI 日报 ${ico('arrow')}</button></div>
   </section>`
   const picker=$('#movie-date')
   if(picker)picker.onchange=()=>openIssue('douyin-'+picker.value)
@@ -199,10 +201,10 @@ async function copyMovie(model,part){
   const v=selectedDrop?.items.find(m=>m.model===model)
   if(!v)return
   const tags=v.tags.join(' ')
-  const value=part==='caption'?v.caption:part==='tags'?tags:v.caption+'\n\n'+tags
+  const value=part==='title'?v.title:part==='tags'?tags:v.title+' '+tags
   try{
     await navigator.clipboard.writeText(value)
-    toast(model+' '+({caption:'文案已复制',tags:'话题已复制',both:'文案和话题已复制'})[part])
+    toast(model+' '+({title:'标题已复制',tags:'话题已复制',both:'标题和话题已复制'})[part])
   }catch{
     const input=$('#manual textarea')
     input.value=value
@@ -213,8 +215,8 @@ async function copyMovie(model,part){
 }
 function filmRows(q,clean){
   return drops.flatMap(d=>d.items.filter(v=>
-    clean([d.date,'抖音视频',v.model,v.title,v.caption,...v.tags].join(' ')).includes(q)
-  ).map(v=>`<button class="issue-row" data-do="video" data-id="${d.date}" data-model="${v.model}">
+    clean([d.date,'抖音视频',v.model,v.title,...v.tags].join(' ')).includes(q)
+  ).map(v=>`<button class="issue-row film-row" data-do="video" data-id="${d.date}" data-model="${v.model}">
     <img loading="lazy" src="${movieFile(d.date,v,true)}" alt=""><span><small>${d.date}　抖音视频 · ${v.model}</small><b>${html(v.title)}</b></span>${ico('next')}</button>`)).join('')
 }
 function render(){

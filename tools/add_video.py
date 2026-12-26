@@ -28,18 +28,19 @@ def inspect_file(path):
 
 
 def validate_copy(v):
-    for k in ('title', 'caption'):
-        require(isinstance(v.get(k), str) and v[k].strip(), '标题或文案为空')
+    title = v.get('title')
+    require(isinstance(title, str) and title.strip() and len(title.splitlines()) == 1 and '#' not in title, '请提供不含话题的一行标题')
+    require('caption' not in v, '请将发布内容放在标题和话题中')
     tags = v.get('tags')
     require(isinstance(tags, list) and tags and all(isinstance(t, str) and re.fullmatch(r'#[^#\s]+', t) for t in tags), '请给每个话题加 #，用数组保存')
     require(len(set(tags)) == len(tags), '话题重复')
-    content = ' '.join([v['title'], v['caption'], *tags])
-    require(not any(m in content.upper() for m in MODELS if m != v['model']), '文案中出现其他型号')
+    content = ' '.join([v['title'], *tags])
+    require(not any(m in content.upper() for m in MODELS if m != v['model']), '标题或话题中出现其他型号')
 
 
 def media_info(day, model):
     stem = BASE / date_key(day) / model.lower()
-    mp4, image = stem.with_suffix('.mp4'), stem.with_suffix('.webp')
+    mp4, image = stem.with_suffix('.mp4'), stem.with_suffix('.jpg')
     data, poster = mp4.read_bytes(), image.read_bytes()
     info = inspect_file(mp4)
     require(data[4:8] == b'ftyp' and 0 < data.find(b'moov') < data.find(b'mdat'), '导出时请开启 MP4 faststart')
@@ -47,15 +48,22 @@ def media_info(day, model):
     vs = [s for s in streams if s['codec_type']=='video']
     audio = [s for s in streams if s['codec_type']=='audio']
     require(len(vs)==1 and vs[0]['codec_name']=='h264' and vs[0]['pix_fmt']=='yuv420p', '视频需为 H.264 yuv420p')
-    require((vs[0]['width'],vs[0]['height']) == (1080,1920), '导出 1080 × 1920 竖屏')
+    require((vs[0]['width'],vs[0]['height']) == (1920,1080), '请导出 1920 × 1080 横屏')
+    # A 1920 x 1080 frame without an aspect flag uses square pixels.
+    require(vs[0].get('display_aspect_ratio') in (None,'N/A','16:9') and
+            vs[0].get('sample_aspect_ratio') in (None,'N/A','1:1'), '显示比例应为 16:9')
+    require(vs[0].get('field_order') in (None,'unknown','progressive'), '请使用逐行扫描')
+    require(all(int(s.get('rotation',0))%360==0 for s in vs[0].get('side_data_list',[])), '画面不应带旋转标记')
     require(len(audio)==1 and audio[0]['codec_name']=='aac', '音轨需为 AAC')
-    duration = round(float(info['format']['duration']), 2)
-    require(duration>0 and abs(float(audio[0]['duration']) - float(vs[0]['duration']))<0.6, '请检查音视频时长')
+    duration = float(info['format']['duration'])
+    require(duration==60 and float(vs[0]['duration'])==60, '容器和视频轨均应恰好 60 秒')
+    require(abs(float(audio[0]['duration'])-60)<0.05, '请检查音频是否铺满全片')
     cover = inspect_file(image)['streams'][0]
-    require(poster[:4]==b'RIFF' and poster[8:12]==b'WEBP' and cover['width']>=270 and
-            abs(cover['width']/cover['height']-9/16)<0.01, '请选择清晰的竖版 WebP 封面')
+    require(poster[:2]==bytes.fromhex('FFD8') and cover['codec_name']=='mjpeg' and
+            (cover['width'],cover['height'])==(1920,1080), '请提供一张 1920 × 1080 的 JPG 封面')
+    subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(image),'-f','null','-'],check=True)
     subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(mp4),'-f','null','-'],check=True)
-    return dict(duration=duration, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+    return dict(duration=int(duration), width=vs[0]["width"], height=vs[0]["height"], bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
                 posterSha256=hashlib.sha256(poster).hexdigest())
 
 
@@ -66,18 +74,19 @@ def calendar(rows):
     known=set()
     for d in rows:
         require([v['model'] for v in d['items']]==list(MODELS),'一天应有 AM60、AM30 各一条')
+        require(d['items'][0]['posterSha256']!=d['items'][1]['posterSha256'], '两个型号应分别配封面')
         for v in d['items']:
             validate_copy(v)
             require(v['sha256'] not in known, '与历史视频相同，请勿重复发布')
             known.add(v['sha256'])
             require(all(re.fullmatch('[a-f0-9]{64}', v[key]) for key in ('sha256','posterSha256')), '校验值无效')
-            require(v['duration']>0 and v['bytes']>0, '成片为空')
+            require((v['duration'],v['width'],v['height'])==(60,1920,1080) and v['bytes']>0, '日期内成片格式不符')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('day', help='YYYY-MM-DD, Asia/Shanghai')
-    parser.add_argument('--copy',type=Path,help='Local JSON mapping each model to title, caption and tags')
+    parser.add_argument('--copy',type=Path,help='Local JSON mapping each model to title and tags')
     args=parser.parse_args()
     day=date_key(args.day)
     initial=INDEX.read_bytes() if INDEX.exists() else None
@@ -87,10 +96,11 @@ def main():
     if args.copy:
         require(previous is None, '日期已存在，不覆盖。去掉 --copy 可校验成片')
         supplied=json.loads(args.copy.read_text('utf8'))
-        require(set(supplied)==set(MODELS),'需要两款文案')
+        require(set(supplied)==set(MODELS),'需要两款标题和话题')
         day_data={'date':day,'items':[]}
         for model in MODELS:
-            v={k:supplied[model][k] for k in ('title','caption','tags')}
+            require(set(supplied[model])=={'title','tags'},'请仅提供标题和话题')
+            v={k:supplied[model][k] for k in ('title','tags')}
             v['model']=model
             validate_copy(v)
             v.update(media_info(day, model))

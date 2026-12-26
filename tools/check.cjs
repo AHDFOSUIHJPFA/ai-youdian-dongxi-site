@@ -76,14 +76,21 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
    const output=element('#app').innerHTML
    assert.equal(run('selectedDrop.date'),day.date)
    assert.equal((output.match(/<video /g)||[]).length,2)
-   assert.equal((output.match(/download="/g)||[]).length,2)
+   assert.equal((output.match(/download="/g)||[]).length,4)
+   assert.equal((output.match(/复制标题和话题<\/button>/g)||[]).length,2)
+   assert(!output.includes('复制文案')&&!output.includes('竖屏'))
+   assert.equal((output.match(/<span>60 秒<\/span><span>16:9<\/span>/g)||[]).length,2)
    for(const v of day.items){
      const id=v.model
      const path='douyin/'+day.date+'/'+id.toLowerCase()
-     for (const ext of ['mp4','webp'])assert(output.includes(path+'.'+ext+'?v='))
+     for (const ext of ['mp4','jpg'])assert(output.includes(path+'.'+ext+'?v='))
      assert(output.includes('download="'+id+'-'+day.date+'.mp4"'))
-     const text=v.caption, tags=v.tags.join(' ')
-     for(const [part,expected] of Object.entries({caption:text,tags,both:text+'\n\n'+tags})){
+     assert.equal(v.duration,60)
+     assert.equal(v.width,1920);assert.equal(v.height,1080)
+     assert(output.includes('download="'+id+'-'+day.date+'-封面.jpg"'))
+     assert(output.includes('poster="'+path+'.jpg?v='+v.posterSha256.slice(0,12)+'"'))
+     const text=v.title, tags=v.tags.join(' ')
+     for(const [part,expected] of Object.entries({title:text,tags,both:text+' '+tags})){
         await act('copy-video',{model:id,part});assert.equal(clips.at(-1),expected)
      }
      await act('archive')
@@ -97,7 +104,7 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
  await act('copy-video',{model:'AM30',part:'both'})
  assert(element('#manual').open)
  const last=run("selectedDrop.items[1]")
- assert.equal(element('#manual textarea').value,last.caption+'\n\n'+last.tags.join(' '))
+ assert.equal(element('#manual textarea').value,last.title+' '+last.tags.join(' '))
  element('#manual').close()
  c.navigator.clipboard.writeText=original
  await act('video',{id:'1900-01-01'})
