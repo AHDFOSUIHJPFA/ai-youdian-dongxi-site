@@ -66,5 +66,44 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
    console.log(m.id,'OK')
  }
  await act('latest');assert.equal(run('issue.id'),all[0].id)
+ const drops=JSON.parse(fs.readFileSync(dir+'/douyin/index.json'))
+ assert(element('#app').innerHTML.includes('data-do="video"'))
+ await act('video')
+ assert.equal(loc.hash,'#douyin')
+ assert.equal(run('selectedDrop.date'),drops[0].date)
+ for(const day of [drops[0],...(drops.length>1?[drops.at(-1)]:[])]){
+   await act('video',{id:day.date})
+   const output=element('#app').innerHTML
+   assert.equal(run('selectedDrop.date'),day.date)
+   assert.equal((output.match(/<video /g)||[]).length,2)
+   assert.equal((output.match(/download="/g)||[]).length,2)
+   for(const v of day.items){
+     const id=v.model
+     const path='douyin/'+day.date+'/'+id.toLowerCase()
+     for (const ext of ['mp4','webp'])assert(output.includes(path+'.'+ext+'?v='))
+     assert(output.includes('download="'+id+'-'+day.date+'.mp4"'))
+     const text=v.caption, tags=v.tags.join(' ')
+     for(const [part,expected] of Object.entries({caption:text,tags,both:text+'\n\n'+tags})){
+        await act('copy-video',{model:id,part});assert.equal(clips.at(-1),expected)
+     }
+     await act('archive')
+     element('#q').value=id; element('#q').input()
+     assert(element('#results').innerHTML.includes('data-model="'+id+'"'))
+     element('#library').close()
+   }
+ }
+ const original=c.navigator.clipboard.writeText
+ c.navigator.clipboard.writeText=async()=>{throw Error('Clipboard denied')}
+ await act('copy-video',{model:'AM30',part:'both'})
+ assert(element('#manual').open)
+ const last=run("selectedDrop.items[1]")
+ assert.equal(element('#manual textarea').value,last.caption+'\n\n'+last.tags.join(' '))
+ element('#manual').close()
+ c.navigator.clipboard.writeText=original
+ await act('video',{id:'1900-01-01'})
+ assert(element('#app').innerHTML.includes('没有该日期的视频'))
+ await act('latest')
+ assert.equal(run('issue.id'),all[0].id)
+ console.log('Verified product videos, downloads, search, clipboard and fallback')
  console.log('Verified copy actions:',clips.length,'texts +',pics.length,'images. TXT downloads:',files.length)
 })().catch(e=>{console.error(e);process.exitCode=1})

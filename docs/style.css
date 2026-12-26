@@ -204,3 +204,98 @@ input,input:focus-visible{background:none;border:0;outline:none;width:100%;color
 .listen-actions a{padding-inline:0}
 .mix-links{gap:6px 16px}
 }
+
+/* Daily product videos */
+.promo-entry{margin:23px 0 -11px;width:100%;padding:12px 20px 12px 15px;background:#fff;border-radius:16px;color:#152846;gap:14px;border:1px solid #dde5fa;box-shadow:var(--shadow);justify-content:flex-start}
+.promo-entry:hover{box-shadow:0 5px 18px #1e3c8110;border-color:#c8d8fe}
+.entry-icon{display:grid;place-items:center;background:#eaf0ff;color:#1f53ed;border-radius:10px;width:34px;height:34px}
+.entry-icon svg{width:21px;height:21px}
+.promo-entry strong{font-size:17px;letter-spacing:-.02em}
+.entry-products{font-size:14px;font-weight:640;display:inline-flex;align-items:center;gap:7px;color:#2955bf}
+.entry-products i{width:3px;height:3px;background:#8299d8;border-radius:50%}
+.entry-hint{font-size:14px;color:var(--muted);padding-left:16px;border-left:1px solid var(--line)}
+.entry-right{display:flex;align-items:center;gap:14px;margin-left:auto;color:#456087;font-size:13px;font-variant-numeric:tabular-nums}
+.entry-right svg{color:var(--blue);width:20px;height:20px}
+.video-shelf{padding:34px 0 42px}
+.movie-title,.movie-heading,.movie-label,.movie-foot,.date-picker,.film-shortcuts{display:flex;align-items:center}
+.movie-title{gap:16px;margin:0 0 22px;flex-wrap:wrap}
+.movie-title h1{margin:0;font-size:clamp(26px,2.4vw,34px);letter-spacing:-.025em}
+.date-picker{gap:8px;color:#4b6284;font-size:14px;font-weight:550;background:white;border:1px solid #dfe6f3;border-radius:12px;padding:9px 13px;min-height:42px}
+.date-picker select{background:transparent;border:none;font:inherit;color:inherit;cursor:pointer}
+.back-latest{color:var(--blue);font-size:14px;padding:8px}
+.film-shortcuts{display:none}
+.movie-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.movie-card{padding:0 22px 22px;display:flex;flex-direction:column;scroll-margin-top:14px}
+.movie-heading{gap:8px;padding:17px 0 16px;color:#5b6b83}
+.movie-heading h2{font-size:25px;line-height:1.4;color:var(--ink);font-weight:800;letter-spacing:-.03em;margin-right:auto}
+.movie-heading span{font-size:12px;line-height:1.5;padding:3px 8px;border-radius:7px;background:#eff4fc;font-weight:560}
+.movie-body{display:grid;flex:1;grid-template-columns:41% minmax(0,1fr);gap:20px;grid-template-rows:1fr auto;align-items:start}
+.screen{background:#0a1426;border-radius:14px;overflow:hidden;box-shadow:0 3px 6px #03142f0e}
+.screen video{width:100%;height:auto;display:block;aspect-ratio:9 / 16;object-fit:contain}
+.screen video:focus-visible{outline:3px solid #7496ff;outline-offset:-3px}
+.movie-info{min-width:0;padding:3px 0 0}
+.movie-info h3{font-size:clamp(18px,1.52vw,22px);line-height:1.44;letter-spacing:-.02em;margin:0;color:#122544;text-wrap:pretty}
+.movie-label{justify-content:space-between;margin:16px 0 6px;font-size:13px;color:#697892;font-weight:570}
+.movie-label button{font-size:13px;gap:5px;min-height:30px;color:#2d55b3;padding-left:4px}
+.movie-label button:hover{color:#073ace;text-decoration:underline;text-underline-offset:4px}
+.movie-label svg{width:14px;height:14px}
+.caption,.hashes{font-size:15px;line-height:1.8;overflow-wrap:anywhere;color:#243858;white-space:pre-line}
+.hashes{font-size:14px;color:#2654be;line-height:1.95}
+.hashes span{display:inline-block;max-width:100%;margin-right:4px}
+.movie-body .save-movie,.movie-body .copy-both{min-height:46px;width:100%;border-radius:11px;gap:7px;padding:10px;font-size:15px;align-self:end}
+.save-movie{display:flex;align-items:center;justify-content:center}
+.save-movie small{font-size:12px;font-weight:500;color:#5c6f8a}
+.movie-foot{gap:12px;margin-top:22px;justify-content:space-between;font-size:14px;color:#62728e}
+.movie-foot button{color:#214aa6;font-weight:550}
+@media(max-width:1020px){
+.movie-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+.movie-body{grid-template-columns:215px minmax(0,1fr);gap:18px 25px}
+.movie-info h3{font-size:23px}
+.movie-label{margin-top:21px}
+.caption{font-size:17px}.hashes{font-size:16px}
+.film-shortcuts{display:flex;margin:-5px 0 18px;gap:8px}
+.film-shortcuts button{color:#214ab1}
+}
+@media(min-width:881px) and (max-width:1060px){.bar nav{gap:19px}.bar kbd{margin-left:13px}.search-button{margin-left:20px}.bar .subbrand{display:none}}
+@media(max-width:880px){.entry-hint{display:none}.promo-entry{margin:16px 0 -6px}}
+@media(max-width:700px){
+.bar{height:auto;display:grid;grid-template-columns:1fr auto;grid-template-rows:54px 40px}
+.bar nav{grid-row:2;grid-column:1/-1;width:100%;justify-content:space-around;gap:0}
+.bar nav button{font-size:14px;height:100%;padding:0 5px 5px}
+.bar .search-button{grid-row:1;grid-column:2;justify-self:end;margin:0}
+.subbrand{display:none}
+.entry-icon{width:27px;height:27px;border-radius:8px}
+.entry-icon svg{width:18px;height:18px}.entry-right svg{width:16px}
+.promo-entry{padding:10px;gap:9px;border-radius:13px;margin:13px 0 -4px}
+.promo-entry strong{font-size:15px}
+.entry-products{font-size:12px;gap:4px}.entry-right{font-size:12px;gap:5px}
+.video-shelf{padding:20px 0 32px}
+.movie-title{gap:10px;justify-content:space-between;margin-bottom:18px}
+.movie-title h1{font-size:24px}
+.date-picker{padding:7px 10px;font-size:13px;min-height:36px}
+.date-picker svg{width:16px}
+.movie-body{grid-template-columns:40% minmax(0,1fr);gap:15px}
+.movie-info h3{font-size:19px}.caption{font-size:15px}.hashes{font-size:14px}
+.movie-info{padding-top:0}.movie-label{margin:10px 0 4px}
+.movie-card{padding:0 16px 16px}.movie-heading{padding:13px 0}
+.movie-heading h2{font-size:23px}
+.movie-foot{flex-direction:column;align-items:flex-start;font-size:13px}
+}
+@media(max-width:550px){
+.movie-body{grid-template-columns:1fr 1.2fr;grid-template-rows:auto;column-gap:10px;row-gap:14px}
+.movie-info,.screen{grid-column:1/-1}
+.screen{display:flex;justify-content:center;background:linear-gradient(135deg,#182844,#091123 66%,#162842)}
+.screen video{width:min(100%,240px,31dvh)}
+.movie-body .save-movie,.movie-body .copy-both{font-size:14px;padding:9px 5px;gap:5px}
+.movie-body .save-movie small{display:none}
+.movie-body svg{width:16px;height:16px}
+.movie-label button{font-size:13px}
+.film-shortcuts{margin:0 0 14px}
+.film-shortcuts button{flex:1;border-radius:11px}
+.movie-foot{gap:15px}
+}
+@media(max-width:370px){
+#promo-date{display:none}.movie-body .save-movie,.movie-body .copy-both{font-size:13px}
+.movie-heading span{padding:3px 6px}.bar nav button{font-size:13px}.movie-title h1{font-size:21px}
+.movie-card{padding:0 12px 14px}.movie-info h3{font-size:18px}.movie-body .copy-both svg{display:none}
+}

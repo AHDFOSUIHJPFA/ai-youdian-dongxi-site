@@ -21,3 +21,18 @@
 - 运行 `node tools/check.cjs` 在本地用模拟剪贴板核对每个期号的文案、图片、切换和 TXT 导出。浏览器剪贴板权限及下载仍应在实际 HTTPS 网站上验收。
 - 可选提供 01.webp 至 04.webp 四张网页缩略图。重新运行构建命令即可启用。复制、预览大图、单张下载和 ZIP 均读取 PNG 原件。
 - 发布前可通过 `git diff --cached --stat` 审核本次更新。仓库历史只保留公开内容，不用仓库保存私密草稿。
+
+
+### 抖音视频专区
+
+网页 `#douyin` 展示视频目录中最新的一对成片，`#douyin-YYYY-MM-DD` 直达某天。视频日历独立于 AI 日报。每期在 `docs/douyin/YYYY-MM-DD/` 放入以下四个成品文件，日期使用北京时间。
+
+- `am60.mp4` 和 `am30.mp4` 为 1080 × 1920 的 H.264 视频，yuv420p，AAC 声音，开启 faststart。
+- `am60.webp` 和 `am30.webp` 为从对应成片挑出的 9:16 预览帧，宽度至少 270 像素。
+
+在仓库外准备临时 JSON。顶层对象仅含 `AM60`、`AM30`，各自提供 `title`（卡片标题）、`caption`（可单独复制的抖音正文）、`tags`（以 # 开头的字符串数组）。一键复制按正文、空行、空格分隔的话题组合。只保留公开内容。
+
+1. 从 main 读取最新的 `docs/douyin/index.json` 和 `tools/add_video.py`。先检查是否已发布当日成片。同一日期仅收录一对，对已有期号只做核验。
+2. 用 `python3 tools/add_video.py YYYY-MM-DD --copy /path/to/copy.json` 校验成片并合并索引，需 Python 3.10+、FFmpeg 和 ffprobe。可只检出脚本、索引和本期四个文件。用 `python3 tools/add_video.py YYYY-MM-DD` 复验。不得丢弃旧索引。抽帧和回听，核实型号、字幕、镜头、声音和文案对应。
+3. 仅提交上述四个成品和更新的 `docs/douyin/index.json`，保持其他文件不变。原片、剪辑过程文件、私人素材地址和授权信息不进公开仓库。并发写入时基于最新目录重做合并。上线后核对索引、日期、两个视频及两张封面的 SHA-256。检查往期可访问。
+4. 修改前端时，完整检出网站，使用 `node tools/check.cjs` 检查视频切换、搜索、文案复制、手动复制和图文归档。查看网站文件总量，为后续视频预留存储空间。

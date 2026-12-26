@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI有点东西 · 每日选题库</title>
-<meta name="description" content="每日 AI 新闻，附小红书笔记、公众号文章、高清配图和新闻原文。">
+<meta name="description" content="AM60、AM30 抖音宣传视频下载与配文，另有每日 AI 新闻、小红书笔记和公众号文章。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=4">
-<script defer src="./app.js?v=4"></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script defer src="./app.js?v=5"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -16,16 +16,17 @@
 <span class="subbrand">每日选题库</span>
 <nav aria-label="期刊导航">
 <button data-do="latest" id="latest">最新一期</button>
-<button data-do="archive" id="archive"><i data-icon="history"></i>历史归档</button>
+<button data-do="video" id="movies"><i data-icon="film"></i>抖音视频</button>
+<button data-do="archive" id="archive"><i data-icon="history"></i>图文归档</button>
 </nav>
 <button class="search-button" data-do="find" aria-label="搜索选题"><i data-icon="search"></i><span>搜索选题</span><kbd>/</kbd></button>
 </div></header>
 <main class="wrap" id="app" aria-live="polite"><div class="loading">正在读取最新一期…</div></main>
-<noscript>请启用 JavaScript 查看素材和历史归档。</noscript>
+<noscript>请启用 JavaScript 查看素材和图文归档。</noscript>
 <footer class="wrap"><span>AI有点东西　·　每日选题库</span><button data-do="top">回到顶部 ↑</button></footer>
 <dialog id="library" aria-labelledby="lib-title">
-<div class="drawer-header"><h2 id="lib-title">历史归档</h2><button class="sq" data-do="close" aria-label="关闭归档"><i data-icon="close"></i></button></div>
-<label class="field"><i data-icon="search"></i><input autocomplete="off" id="q" type="search" placeholder="输入日期、标题或关键词" aria-label="筛选期刊"></label>
+<div class="drawer-header"><h2 id="lib-title">图文归档</h2><button class="sq" data-do="close" aria-label="关闭归档"><i data-icon="close"></i></button></div>
+<label class="field"><i data-icon="search"></i><input autocomplete="off" id="q" type="search" placeholder="搜索日期、型号、话题或标题" aria-label="筛选期刊"></label>
 <div id="results"></div>
 </dialog>
 <dialog id="lightbox" aria-label="查看高清原图"></dialog>
