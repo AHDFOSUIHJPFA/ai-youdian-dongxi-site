@@ -123,7 +123,11 @@ function playVersion(at){
 // The product calendar is independent of news issue dates.
 let drops=[], selectedDrop, pendingDrops
 const onVideoPage=()=>/^#douyin(?:-\d{4}-\d{2}-\d{2})?$/.test(location.hash)
-function validMovieParts(v){
+function validMovieParts(v,date=''){
+  if(date>='2026-12-27'||v.storage!==undefined||v.fps!==undefined){
+    if(v.storage!=='repository'||v.fps!==60||v.frames!==3600||!v.parts||
+       v.videoBitrate<15000000||v.videoBitrate>20000000)return false
+  }
   if(v.parts===undefined)return true
   return Number.isSafeInteger(v.videoBitrate)&&v.videoBitrate>=8000000&&
     Array.isArray(v.parts)&&v.parts.length>0&&v.parts.length<=99&&
@@ -137,7 +141,7 @@ function videoIndex(){
       d.items.length===2&&['AM60','AM30'].every((model,i)=>{
         const v=d.items[i]
         return v&&v.model===model&&typeof v.title==='string'&&v.title.trim()&&Array.isArray(v.tags)&&v.tags.length&&
-          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&validMovieParts(v)&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
+          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&validMovieParts(v,d.date)&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
       }))
     if(!good.length||good.length!==data.length)throw Error('视频资料不完整')
     drops=good.sort((a,b)=>b.date.localeCompare(a.date))
@@ -152,7 +156,9 @@ function movieFile(date,v,poster=false){
 }
 // Both actions use the same checked bytes. Do not fetch a video until requested.
 async function assembleFilm(date,v,progress,signal){
-  const prefix=movieFile(date,v).split('?')[0]
+  const prefix=v.storage==='repository'
+    ? `https://raw.githubusercontent.com/AHDFOSUIHJPFA/ai-youdian-dongxi-site/main/video-parts/${date}/${v.model.toLowerCase()}.mp4`
+    : movieFile(date,v).split('?')[0]
   const data=new Array(v.parts.length)
   const loaded=v.parts.map(()=>0)
   let next=0
@@ -161,7 +167,7 @@ async function assembleFilm(date,v,progress,signal){
     const url=prefix+'.part'+String(i+1).padStart(2,'0')+'?v='+p.sha256.slice(0,12)
     for(let attempt=0;attempt<3;attempt++){
       try{
-        const r=await fetchOK(url,{signal,cache:attempt?'reload':'default'})
+        const r=await fetchOK(url,{signal,credentials:'omit',cache:attempt?'reload':'default'})
         const buf=new Uint8Array(p.bytes)
         let size=0
         const reader=r.body.getReader()
@@ -270,7 +276,7 @@ function videoCard(v,date){
     `<button class="ghost film-fetch" aria-label="下载 ${id} 高码率视频（MP4，${size}）" data-filename="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></button>`:
     `<a class="ghost" aria-label="下载 ${id} 视频（MP4，${size}）" href="${film}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>`
   return `<article class="card movie-card" id="film-${id}" aria-label="${id} 宣传视频">
-    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P</span>${quality}</div>
+    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P${v.fps===60?' · 60 FPS':''}</span>${quality}</div>
     <div class="screen"><video playsinline preload="none" aria-label="${id} · ${html(v.title)}" poster="${cover}" ${v.parts?'':('controls src="'+film+'"')}></video>${play}</div>
     <div class="movie-info">
       <div class="movie-label">抖音标题${copy('title','复制标题')}</div>

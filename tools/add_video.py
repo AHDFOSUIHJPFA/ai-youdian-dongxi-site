@@ -1,6 +1,7 @@
 """Validate one daily pair and extend the independent video calendar."""
 import argparse
 import datetime
+from fractions import Fraction
 import hashlib
 import json
 from pathlib import Path
@@ -8,11 +9,16 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from check_motion import check_motion
+
 BASE = Path(__file__).resolve().parents[1] / 'docs' / 'douyin'
+MEDIA = BASE.parents[1] / 'video-parts'
 INDEX = BASE / 'index.json'
 MODELS = ('AM60', 'AM30')
 PART_BYTES = 12 * 1024 * 1024
-MIN_VIDEO_BITRATE = 8_000_000
+START_60 = '2026-12-27'
+FPS, FRAMES = 60, 3600
+MIN_VIDEO_BITRATE, MAX_VIDEO_BITRATE = 15_000_000, 20_000_000
 
 
 def require(ok, message):
@@ -41,7 +47,27 @@ def validate_copy(v):
     require(not any(m in content.upper() for m in MODELS if m != v['model']), '标题或话题中出现其他型号')
 
 
-def media_info(mp4, image, *, high_quality=True):
+def check_timing(mp4, stream):
+    require(Fraction(stream['avg_frame_rate']) == FPS and Fraction(stream['r_frame_rate']) == FPS,
+            f'{mp4.name} 请使用每秒 60 帧的固定帧率')
+    packets = json.loads(subprocess.check_output([
+        'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts,duration',
+        '-of', 'json', str(mp4)]))['packets']
+    step = Fraction(1, FPS) / Fraction(stream['time_base'])
+    # H.264 B-frames are stored in decoding order. Check actual display order.
+    pts = sorted(int(pkt['pts']) for pkt in packets)
+    require(len(pts) == FRAMES and int(stream.get('nb_frames', len(pts))) == FRAMES,
+            f'{mp4.name} 需有 3600 帧画面')
+    require(all(t == i * step for i, t in enumerate(pts)) and
+            all(int(pkt['duration']) == step for pkt in packets),
+            f'{mp4.name} 请检查显示时间戳，画面每 1/60 秒应有且仅有一帧')
+
+
+def valid_rate(value):
+    return type(value) is int and MIN_VIDEO_BITRATE <= value <= MAX_VIDEO_BITRATE
+
+
+def media_info(mp4, image, *, high_quality=True, smooth=True):
     data, poster = mp4.read_bytes(), image.read_bytes()
     info = inspect_file(mp4)
     require(data[4:8] == b'ftyp' and 0 < data.find(b'moov') < data.find(b'mdat'), '导出时请开启 MP4 faststart')
@@ -51,8 +77,12 @@ def media_info(mp4, image, *, high_quality=True):
     require(len(vs)==1 and vs[0]['codec_name']=='h264' and vs[0]['pix_fmt']=='yuv420p', '视频需为 H.264 yuv420p')
     if high_quality:
         rate = vs[0].get('bit_rate')
-        require(str(rate).isdigit() and int(rate) >= MIN_VIDEO_BITRATE,
-                f'{mp4.name} 视频轨平均码率需至少 8,000,000 bps，实际为 {rate} bps')
+        require(str(rate).isdigit(), f'{mp4.name} 无法读取视频轨码率')
+        if smooth:
+            require(valid_rate(int(rate)), f'{mp4.name} 视频轨平均码率应为 15–20 Mbps，实际为 {rate} bps')
+            check_timing(mp4, vs[0])
+        else:
+            require(int(rate) >= 8_000_000, '历史分片码率过低')
     require((vs[0]['width'],vs[0]['height']) == (1920,1080), '请导出 1920 × 1080 横屏')
     # A 1920 x 1080 frame without an aspect flag uses square pixels.
     require(vs[0].get('display_aspect_ratio') in (None,'N/A','16:9') and
@@ -67,11 +97,16 @@ def media_info(mp4, image, *, high_quality=True):
     require(poster[:2]==bytes.fromhex('FFD8') and cover['codec_name']=='mjpeg' and
             (cover['width'],cover['height'])==(1920,1080), '请提供一张 1920 × 1080 的 JPG 封面')
     subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(image),'-f','null','-'],check=True)
-    subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(mp4),'-f','null','-'],check=True)
+    if smooth:
+        require(check_motion(mp4) == FRAMES, f'{mp4.name} 完整解码后帧数不等于 3600')
+    subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-xerror','-i',str(mp4),
+                    *(['-map','0:a:0'] if smooth else []),'-f','null','-'],check=True)
     result = dict(duration=int(duration), width=vs[0]["width"], height=vs[0]["height"], bytes=len(data),
                   sha256=hashlib.sha256(data).hexdigest(), posterSha256=hashlib.sha256(poster).hexdigest())
     if high_quality:
         result['videoBitrate'] = int(rate)
+    if smooth:
+        result.update(fps=FPS, frames=FRAMES, storage='repository')
     return result
 
 
@@ -79,9 +114,12 @@ def part_name(model, number):
     return f'{model.lower()}.mp4.part{number:02d}'
 
 
-def check_parts(v):
-    require(type(v.get('videoBitrate')) is int and v['videoBitrate'] >= MIN_VIDEO_BITRATE,
-            '索引中的视频轨码率应至少为 8,000,000 bps')
+def check_parts(v, smooth):
+    if smooth:
+        require((v.get('fps'), v.get('frames'), v.get('storage')) == (FPS, FRAMES, 'repository')
+                and valid_rate(v.get('videoBitrate')), '请检查索引中的帧率、帧数、分片位置和视频码率')
+    else:
+        require(type(v.get('videoBitrate')) is int and v['videoBitrate'] >= 8_000_000, '历史分片码率过低')
     parts = v['parts']
     require(isinstance(parts, list) and parts and type(v['bytes']) is int, '分片清单或成片大小无效')
     require(len(parts) == (v['bytes'] + PART_BYTES - 1) // PART_BYTES, '分片数量与成片大小不符')
@@ -110,14 +148,16 @@ def verify_video(folder, v):
     model = v['model']
     image = folder / (model.lower() + '.jpg')
     if 'parts' not in v:  # Existing monolithic releases keep their original validation rules.
-        info = media_info(image.with_suffix('.mp4'), image, high_quality=False)
+        info = media_info(image.with_suffix('.mp4'), image, high_quality=False, smooth=False)
     else:
+        smooth = v.get('storage') == 'repository'
+        parts_folder = MEDIA / folder.name if smooth else folder
         with TemporaryDirectory() as temp:
             joined = Path(temp) / (model.lower() + '.mp4')
             digest = hashlib.sha256()
             with joined.open('wb') as dst:
                 for number, part in enumerate(v['parts'], 1):
-                    path = folder / part_name(model, number)
+                    path = parts_folder / part_name(model, number)
                     require(path.is_file() and path.stat().st_size == part['bytes'], f'{path.name} 缺失或大小不符')
                     chunk = path.read_bytes()
                     require(hashlib.sha256(chunk).hexdigest() == part['sha256'], f'{path.name} 校验失败')
@@ -125,7 +165,7 @@ def verify_video(folder, v):
                     digest.update(chunk)
             require(joined.stat().st_size == v['bytes'] and digest.hexdigest() == v['sha256'],
                     f'{model} 拼接后与索引不一致')
-            info = media_info(joined, image)
+            info = media_info(joined, image, smooth=smooth)
     require(all(v.get(k) == x for k, x in info.items()), f'{model} 索引与媒体文件不一致')
 
 
@@ -143,14 +183,16 @@ def calendar(rows):
             known.add(v['sha256'])
             require(all(re.fullmatch('[a-f0-9]{64}', v[key]) for key in ('sha256','posterSha256')), '校验值无效')
             require((v['duration'],v['width'],v['height'])==(60,1920,1080) and v['bytes']>0, '日期内成片格式不符')
+            smooth = d['date'] >= START_60 or 'fps' in v or 'storage' in v
+            require(not smooth or 'parts' in v, '60 帧版本缺少分片清单')
             if 'parts' in v:
-                check_parts(v)
+                check_parts(v, smooth)
 
 
 def part_files(row):
     if not row:
         return set()
-    return {part_name(item['model'], i) for item in row['items']
+    return {part_name(item['model'], i) for item in row['items'] if item.get('storage') == 'repository'
             for i in range(1, len(item.get('parts', [])) + 1)}
 
 
@@ -221,7 +263,9 @@ def main():
             result = sorted([d for d in days if d['date'] != day] + [day_data],
                             key=lambda d:d['date'], reverse=True)
             calendar(result)
-            install(stage, folder, previous, day_data, result, initial)
+            destination = MEDIA / day
+            destination.mkdir(parents=True, exist_ok=True)
+            install(stage, destination, previous, day_data, result, initial)
     print('OK',day,'AM60 + AM30')
 
 

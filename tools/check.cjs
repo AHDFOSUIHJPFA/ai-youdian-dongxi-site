@@ -67,6 +67,13 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
  }
  await act('latest');assert.equal(run('issue.id'),all[0].id)
  const drops=JSON.parse(fs.readFileSync(dir+'/douyin/index.json'))
+ const fixture={...drops[0].items[0],fps:60,frames:3600,storage:'repository',videoBitrate:17000000}
+ const valid=v=>run('validMovieParts('+JSON.stringify(v)+',"2026-12-27")')
+ assert(valid(fixture))
+ for(const wrong of [{fps:30},{frames:3599},{videoBitrate:14999999},{videoBitrate:20000001},{storage:''}]){
+   assert(!valid({...fixture,...wrong}))
+ }
+ assert(run('videoCard('+JSON.stringify(fixture)+',"2026-12-27")').includes('60 FPS'))
  assert(element('#app').innerHTML.includes('data-do="video"'))
  await act('video')
  assert.equal(loc.hash,'#douyin')
@@ -94,6 +101,7 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
        assert(output.includes(path+'.mp4?v='))
        assert(output.includes('download="'+id+'-'+day.date+'.mp4"'))
      }
+     assert.equal(output.includes('60 FPS'),v.fps===60)
      assert.equal(v.duration,60)
      assert.equal(v.width,1920);assert.equal(v.height,1080)
      assert(output.includes('download="'+id+'-'+day.date+'-封面.jpg"'))
