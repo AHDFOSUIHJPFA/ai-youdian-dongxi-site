@@ -329,13 +329,16 @@ input,input:focus-visible{background:none;border:0;outline:none;width:100%;color
 .ref-actions a{gap:5px;min-height:38px;color:#465d7d;white-space:nowrap}
 .ref-actions a:hover{color:var(--blue)}
 .ref-actions a svg{width:16px;height:16px}
+#ref-direct{border-radius:12px;color:white;gap:7px;min-height:42px}
+#ref-direct svg,#ref-instant svg{width:18px;height:18px}
+#ref-help{margin:-10px 0 22px;text-align:right;color:#536886;font-size:13px;line-height:1.65}
 #ref-pick{padding:9px 15px;min-height:42px;color:#1d54d8;background:#edf3ff;border:1px dashed #91aff6;border-radius:12px}
 #ref-pick small{font-size:12px;color:#526e9f;font-weight:450}
 #ref-pick:hover,#ref-pick.dragging{background:#dce9ff;border-color:var(--blue)}
 #ref-pick.dragging{box-shadow:0 0 0 4px #2d65df19}
 .ref-actions svg,.ref-actions small{pointer-events:none}
 #ref-panel{justify-content:space-between;gap:16px;margin:-5px 0 22px;padding:15px 19px;border:1px solid #d6e4fd;background:white;border-radius:15px}
-#ref-panel[hidden],#ref-send[hidden],#ref-name:empty{display:none}
+#ref-panel[hidden],#ref-direct[hidden],.ref-confirm [hidden],#ref-name:empty{display:none}
 .ref-info{min-width:0;font-size:14px;color:#465d7d}
 #ref-name{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);font-size:15px;margin-bottom:3px}
 .ref-confirm{gap:10px;flex-shrink:0}
@@ -347,7 +350,18 @@ input,input:focus-visible{background:none;border:0;outline:none;width:100%;color
   .ref-actions{width:100%;justify-content:space-between}
   #ref-pick{padding:7px 12px;min-height:38px}
   #ref-pick small{display:inline}
+  #ref-direct{min-height:38px}
+  #ref-help{text-align:left;margin:-6px 0 20px}
   #ref-panel{align-items:stretch;flex-direction:column;gap:11px;margin:0 0 18px;padding:14px}
   .ref-confirm{justify-content:flex-end}
 }
-@media(max-width:345px){#ref-pick small{display:none}}
+@media(max-width:465px){
+  .ref-actions,.ref-confirm{gap:7px}
+  #ref-pick small{display:none}
+  #ref-pick,#ref-direct,.ref-confirm button{padding:8px 10px}
+}
+@media(max-width:365px){
+  .ref-actions,.ref-actions a,#ref-pick,#ref-direct,.ref-confirm,.ref-confirm button{gap:5px;font-size:13px}
+  #ref-pick,#ref-direct,.ref-confirm button{padding-inline:7px}
+  .ref-confirm #ref-instant svg{display:none}
+}
