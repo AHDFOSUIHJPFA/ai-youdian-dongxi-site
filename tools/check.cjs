@@ -7,6 +7,16 @@ const doc={body:El(),createElement:El,querySelectorAll(){return []},querySelecto
 const loc={hash:"",pathname:"/",search:""}
 const c=vm.createContext({document:doc,location:loc,window:{addEventListener(){}},scrollTo(){},history:{pushState(_x,_y,url){loc.hash=url.includes('#')?'#'+url.split('#')[1]:''}},fetch:async url=>new Response(fs.readFileSync(resolve(dir,url.split('?')[0]))),Blob,URL,ClipboardItem:class {constructor(data){this.x=data['image/png']}},navigator:{clipboard:{async writeText(txt){clips.push(txt)},async write([it]){pics.push(await (await it.x).arrayBuffer())}}},clearTimeout(){},setTimeout(){}})
 const run=src=>vm.runInContext(src,c)
+const windows={},opened=[],posted=[]
+Object.assign(c.window,{
+  addEventListener(type,fn){windows[type]=fn},
+  removeEventListener(type,fn){if(windows[type]===fn)delete windows[type]},
+  open(url){
+    const tab={postMessage(data,origin){posted.push({data,origin})}}
+    opened.push({tab,url})
+    return tab
+  }
+})
 const delay=()=>new Promise(r=>setImmediate(r))
 const element=s=>doc.querySelector(s)
 const act=async (command,props={})=>{handlers.click({target:{closest(){return {dataset:{do:command,...props}}}}});await delay()}
@@ -78,6 +88,49 @@ const act=async (command,props={})=>{handlers.click({target:{closest(){return {d
  await act('video')
  assert.equal(loc.hash,'#douyin')
  assert.equal(run('selectedDrop.date'),drops[0].date)
+ const privateOrigin=run('privateOrigin')
+ assert.equal(new URL(privateOrigin).origin,privateOrigin)
+ assert(privateOrigin.startsWith('https://'))
+ assert(element('#app').innerHTML.includes('href="'+privateOrigin+'/" target="_blank" rel="noopener noreferrer"'))
+ const picker=element('#ref-input'),send=element('#ref-send'),cancel=element('#ref-cancel')
+ const drop=(...files)=>element('.video-shelf').ondrop({preventDefault(){},dataTransfer:{files}})
+ const sample={name:'测试 参考.mov',type:'',size:4096}
+ drop(sample,sample);assert(send.hidden)
+ drop({...sample,size:0});assert(send.hidden)
+ drop({name:'sample.txt',type:'text/plain',size:2});assert(send.hidden)
+ drop(sample)
+ assert.equal(element('#ref-name').textContent,sample.name)
+ assert(!send.hidden);assert.equal(opened.length,0)
+ cancel.onclick();assert(element('#ref-panel').hidden)
+ send.onclick();assert.equal(opened.length,0)
+ picker.files=[sample];picker.onchange()
+ assert.equal(opened.length,0)
+ send.onclick()
+ const {url,tab}=opened[0]
+ assert.equal(url,privateOrigin+'/?from=desk')
+ const ready={source:tab,origin:privateOrigin,data:{type:'am-reference-ready'}}
+ windows.message({...ready,origin:privateOrigin+'.example.org'})
+ windows.message({...ready,source:{}})
+ assert.equal(posted.length,0)
+ windows.message(ready);windows.message(ready)
+ assert.equal(posted.length,1);assert.equal(posted[0].origin,privateOrigin)
+ assert.equal(posted[0].data.type,'am-reference-file');assert.equal(posted[0].data.file,sample)
+ windows.message({...ready,data:{type:'am-reference-received'}})
+ assert.equal(element('#ref-name').textContent,'')
+ assert(element('#ref-status').textContent.includes('确认保存'))
+ windows.message({...ready,data:{type:'am-reference-saved',models:['AM60']}})
+ assert(!windows.message);assert(element('#ref-panel').hidden)
+ assert(element('#toast').textContent.includes('AM60')&&!element('#toast').textContent.includes('AM30'))
+ const open=c.window.open
+ c.window.open=()=>null
+ drop(sample);send.onclick()
+ assert(!windows.message);assert(element('#ref-status').textContent.includes('管理参考'))
+ c.window.open=open
+ drop(sample);send.onclick();cancel.onclick();assert(!windows.message)
+ drop(sample);send.onclick();assert(windows.message)
+ await act('video');assert(!windows.message)
+ assert.equal(posted.length,1)
+ console.log('Verified local reference selection, explicit handoff, origin, acknowledgment, fallback and cleanup')
  for(const day of [drops[0],...(drops.length>1?[drops.at(-1)]:[])]){
    await act('video',{id:day.date})
    const output=element('#app').innerHTML

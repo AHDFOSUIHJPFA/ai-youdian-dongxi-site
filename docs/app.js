@@ -3,6 +3,8 @@ const $ = selector=>document.querySelector(selector)
 const html = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths = {
   film:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5 5 6 4-6 4Z',
+  upload:'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
+  lock:'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
   history:'M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-4v6l3 2',
   search:'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
   copy:'M9 8h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1',
@@ -291,6 +293,106 @@ function videoCard(v,date){
     </div>
   </article>`
 }
+const privateOrigin='https://ai-video-style-am6030-9cf6.plum-stoat-8308.chatgpt.site'
+
+// The desk only holds a local selection. A new tab must acknowledge the handoff
+// before we release it, and separately confirm any saved settings.
+function setupReference(){
+  const shelf=$('.video-shelf'),pick=$('#ref-pick'),input=$('#ref-input')
+  const panel=$('#ref-panel'),name=$('#ref-name'),status=$('#ref-status')
+  const send=$('#ref-send'),cancel=$('#ref-cancel')
+  let file,tab,timer,sent=false
+  function stop(){
+    window.removeEventListener('message',message)
+    clearTimeout(timer)
+    file=tab=null
+    sent=false
+    input.value=''
+    name.textContent=''
+    send.hidden=true
+    cancel.textContent='收起'
+  }
+  function dismiss(){
+    stop()
+    status.textContent=''
+    panel.hidden=true
+  }
+  function fallback(){
+    stop()
+    status.textContent='未确认传送。可在已打开的私密页直接选片，或点「管理参考」登录后重新选择。'
+  }
+  function message(event){
+    if(!tab||event.source!==tab||event.origin!==privateOrigin)return
+    const data=event.data
+    if(data?.type==='am-reference-ready'&&file&&!sent){
+      try{
+        tab.postMessage({type:'am-reference-file',file},privateOrigin)
+        sent=true
+        cancel.textContent='收起'
+        status.textContent='已发送到私密页，正在等待接收确认。'
+      }catch{fallback()}
+    }else if(data?.type==='am-reference-received'&&sent&&file){
+      file=null
+      name.textContent=''
+      status.textContent='私密页已收到视频。请在那边选择型号并确认保存。'
+      clearTimeout(timer)
+      timer=setTimeout(dismiss,15*60*1000)
+    }else if(data?.type==='am-reference-saved'&&sent&&!file&&Array.isArray(data.models)){
+      const saved=['AM60','AM30'].filter(model=>data.models.includes(model))
+      if(!saved.length)return
+      dismiss()
+      toast(saved.join('、')+' 参考已保存，下次生成时生效')
+    }
+  }
+  function choose(files){
+    if(!files?.length)return
+    const video=files[0]
+    const valid=files.length===1&&video.size>0&&
+      (video.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|mkv|avi|mpeg|mpg|3gp|mts|m2ts)$/i.test(video.name))
+    stop()
+    panel.hidden=false
+    if(!valid){
+      status.textContent='请选择一个非空的视频文件，例如 MP4、MOV 或 WebM。'
+      return
+    }
+    file=video
+    name.textContent=file.name
+    status.textContent='确认后在私密页选择型号，默认两款。保存后从下次生成起沿用，直到更换或清除。'
+    send.hidden=false
+    cancel.textContent='取消'
+  }
+  input.onchange=()=>choose(input.files)
+  pick.onclick=()=>input.click()
+  shelf.ondragover=e=>{
+    if(!Array.from(e.dataTransfer.types).includes('Files'))return
+    e.preventDefault()
+    e.dataTransfer.dropEffect='copy'
+    pick.classList.toggle('dragging',true)
+  }
+  shelf.ondragleave=e=>{
+    if(!shelf.contains(e.relatedTarget))pick.classList.toggle('dragging',false)
+  }
+  shelf.ondrop=e=>{
+    e.preventDefault()
+    pick.classList.toggle('dragging',false)
+    choose(e.dataTransfer.files)
+  }
+  cancel.onclick=()=>{dismiss();pick.focus()}
+  send.onclick=()=>{
+    if(!file||tab)return
+    send.hidden=true
+    try{tab=window.open(privateOrigin+'/?from=desk','_blank')}catch{}
+    if(!tab){fallback();return}
+    status.textContent='请在新标签页登录并确认。若未自动带入视频，可在私密页直接选片。'
+    window.addEventListener('message',message)
+    timer=setTimeout(fallback,90000)
+  }
+  window.addEventListener('pagehide',dismiss)
+  closeFilms.push(()=>{
+    window.removeEventListener('pagehide',dismiss)
+    dismiss()
+  })
+}
 function showMovies(day){
   selectedDrop=day
   const latest=day.date===drops[0].date
@@ -303,11 +405,21 @@ function showMovies(day){
     </select></label>`:`<time class="date-picker" datetime="${day.date}">${ico('calendar')}${humanDay(day.date)}</time>`
   app.innerHTML=`<section class="video-shelf" aria-label="每日两条抖音视频">
     <div class="movie-title"><h1>抖音视频</h1>${when}
-    ${!latest?'<button class="back-latest" data-do="video">回到最新</button>':''}</div>
+    ${!latest?'<button class="back-latest" data-do="video">回到最新</button>':''}
+    <div class="ref-actions">
+      <input id="ref-input" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" hidden>
+      <button id="ref-pick" aria-controls="ref-panel">${ico('upload')}参考视频<small>点击或拖入</small></button>
+      <a href="${privateOrigin}/" target="_blank" rel="noopener noreferrer" title="在私密页查看、更换或清除参考视频">${ico('lock')}管理参考</a>
+    </div></div>
+    <div id="ref-panel" hidden>
+      <div class="ref-info" role="status"><strong id="ref-name"></strong><span id="ref-status"></span></div>
+      <div class="ref-confirm"><button class="ghost" id="ref-cancel">取消</button><button class="solid" id="ref-send" hidden>去私密页确认</button></div>
+    </div>
     <div class="film-shortcuts">${day.items.map(v=>`<button class="ghost" data-do="locate-film" data-model="${v.model}">${ico('film')}${v.model}</button>`).join('')}</div>
     <div class="movie-grid">${day.items.map(v=>videoCard(v,day.date)).join('')}</div>
     <div class="movie-foot"><span>视频为 MP4，封面为 JPG，均为 1920 × 1080。</span><button data-do="latest">查看 AI 日报 ${ico('arrow')}</button></div>
   </section>`
+  setupReference()
   const picker=$('#movie-date')
   if(picker)picker.onchange=()=>openIssue('douyin-'+picker.value)
   const players=document.querySelectorAll('.movie-card video')
