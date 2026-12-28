@@ -59,7 +59,7 @@ function thumb(c,max){
 function remask(){
  const result=automaticMask(st.src,Number($('#tol').value))
  st.sourceLight=result.bg?result.bg[0]*.299+result.bg[1]*.587+result.bg[2]*.114>=132:true;st.alpha=result.alpha;st.mask=result.mask;st.layer=masked(st.src,st.mask);st.touched=false;st.known=result.kind
- $('#tip').textContent=result.kind?'已匹配 '+result.kind+' 版式，请放大检查商品和文字。':result.alpha?'已保留原图透明通道。':result.share>.88||result.share<.06?'前景面积异常，请手动调整保留区域或改用整图加框。':'请放大检查文字与商品边缘。若有遗漏，用「保留」画笔补回。'
+ $('#tip').textContent=result.alpha?'已保留原图透明通道。':result.share>.88||result.share<.06?'前景面积异常，请手动调整保留区域或改用整图加框。':'请放大检查文字与商品边缘。若有遗漏，用「保留」画笔补回。'
 }
 async function loadSource(file=null){
  if(file&&(file.size>25*1024*1024||!['image/jpeg','image/webp','image/png'].includes(file.type)))throw Error('请使用 25 MB 以内的 PNG、JPG 或 WebP。')
@@ -78,10 +78,11 @@ async function loadSource(file=null){
  await textures()
  const dual=!sample&&detectM111(src)
  const orange=!sample&&!dual&&matchesAM60(src)
- const preset=!!(dual||orange)
- const design=dual?splitM111(src,dual):orange?splitOrange(src):null
+ const specific=!sample&&!dual&&!orange&&deepModel(src)
+ const preset=!!(dual||orange||specific)
+ const design=dual?splitM111(src,dual):orange?splitOrange(src):specific==='AM30'?splitAM30(src):specific==='M320'?splitM320(src):null
  const name=file?file.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,48)||'商品':'AM60'
- st={src,design,name:dual?'M111':orange?'AM60':name,variant:0,frame:false,edge:'',wash:sample?0:.15,locked:false,...sample}
+ st={src,design,name:dual?'M111':orange?'AM60':specific||name,variant:0,frame:false,edge:'',wash:sample?0:.15,locked:false,...sample}
  $('#source').title='更换原图，支持拖放或粘贴图片'
  $('#canvasbox').replaceChildren(thumb(src,800))
  $('#name').textContent=file?file.name:'AM60 · 示例首图'
@@ -90,27 +91,26 @@ async function loadSource(file=null){
  $('#demo').hidden=!file
  $('#options').hidden=false;$('#preset').hidden=!preset&&!sample;$('#generic').hidden=preset||!!sample
  $('#fixed').hidden=!!sample
- $('#matched').textContent=dual?'M111 · 双鼠已锁定':sample?'AM60 · 示例':'AM60 · 鼠标已锁定'
- $('#locktip').textContent=sample?'选入 M111 或 AM60 原版首图，自动匹配商品和文案。':dual?'黑白两款鼠标取自原图，保留品牌、卖点、赠品与售后信息。':'沿用原图鼠标、文案、磁吸录音和赠品图。'
+ $('#matched').textContent=specific==='AM30'?'AM30 · 四色鼠标专版':specific==='M320'?'M320 · 黑白双鼠专版':dual?'M111 · 双鼠已锁定':sample?'AM60 · 示例':'AM60 · 鼠标已锁定'
+ $('#locktip').textContent=specific==='AM30'?'保留四色鼠标、双模型标题、两件赠品和底栏，按风格重新排版。':specific==='M320'?'保留黑白双鼠、双模型标题、卖点和服务栏。':sample?'支持 AM30、M320、M111 和 AM60 特定原图。其他首图可框选分区。':dual?'黑白两款鼠标取自原图，保留品牌、卖点、赠品与售后信息。':'沿用原图鼠标、文案、磁吸录音和赠品图。'
  $('#locked').checked=false
  $('#wash').value=15;$('#mix').textContent='15%';$('#tol').value=51;$('#readout').textContent='51'
  $('#replace').classList.add('on');$('#frame').classList.remove('on');$('#tune').hidden=false
  $$('[data-edge]').forEach(b=>b.classList.toggle('on',!b.dataset.edge))
  if(!preset&&!sample){
   remask()
-  if(!st.alpha&&!st.known){
-   st.frame=true
-   $('#frame').classList.add('on');$('#replace').classList.remove('on');$('#tune').hidden=true
-   $('#tip').textContent='未匹配专用版式，已保留整图。可选择「提取前景」并检查白色商品边缘。'
-  }
+  st.autoZones=st.alpha?null:detectZones(src)
+  if(st.autoZones)st.zoned=zoneDesign(src,st.autoZones,true)
+  showGeneric(st.zoned?'reflow':st.alpha?'replace':'frame')
  }
  previews()
 }
+function sampleName(){return st.design?.demo?'公开示例':st.name+' 专版'}
 function previews(){
  const turn=++epoch;layoutChoice(st.variant,st.design)
  files=[]
  $('#result').textContent='风格预览 · 10 款'
- $('#subtitle').textContent=(st.design?'商品专版':photoreal?'实景与光影':'创意插画')+'　·　点击图片对比原图'
+ $('#subtitle').textContent=(st.design?.flex?'分区排版':st.design?sampleName():st.frame?'整图加框':!st.parts?'仅换背景':photoreal?'实景与光影':'创意插画')+'　·　点击图片对比原图'
  $('#grid').replaceChildren()
  $('#generate').innerHTML=ico('spark')+'一键生成 10 张'
  say('本机合成，原图不会上传。')
@@ -213,10 +213,7 @@ window.addEventListener('paste',e=>{
  if(f&&!document.querySelector('dialog[open]'))execute(()=>loadSource(f))
 })
 for(let id of ['frame','replace'])$('#'+id).onclick=()=>{
- st.frame=id==='frame';$('#frame').classList.toggle('on',st.frame);$('#replace').classList.toggle('on',!st.frame)
- $('#tune').hidden=st.frame
- $('#tip').textContent=st.frame?'完整保留所有文字和图案，缩入新背景边框中。':'请检查前景提取效果，需要时可手动修正。'
- previews()
+ showGeneric(id);previews()
 }
 $$('[data-edge]').forEach(b=>b.onclick=()=>{st.edge=b.dataset.edge;$$('[data-edge]').forEach(k=>k.classList.toggle('on',k===b));previews()})
 $('#tol').oninput=e=>$('#readout').textContent=e.target.value
@@ -297,6 +294,119 @@ $('#apply').onclick=()=>{
  $('#adjust').close();$('#tip').textContent='已应用手动选区，生成前请再次核对。';previews()
 }
 $('#adjust').onclose=()=>{paint=null;undo=[];edit.width=edit.height=1}
+
+function showGeneric(mode){
+ const reflow=mode==='reflow'
+ st.frame=mode==='frame'
+ st.design=reflow?st.zoned:null
+ for(const id of ['reflow','replace','frame'])$('#'+id).classList.toggle('on',mode===id)
+ $('#tune').hidden=reflow||st.frame
+ $('#zoneEdit').hidden=!reflow
+ $('#tip').textContent=reflow?(st.editedZones?'已按选区排版，只有框内的内容会出现在成图中。':'已按图文间距试排，请检查分区是否完整。可重新框选商品、文案和底栏。'):st.frame?'当前保留整张原图。想改变图文位置，请点「分区排版」框选。':st.alpha?'已保留透明通道。':'仅更换背景，不调整版式。请核对浅色商品和小字。'
+}
+const zoneNames={product:'商品',copy:'文案',header:'顶标',extra:'赠品',footer:'底栏'}
+const zoneMarks={product:'#1451ff',copy:'#d04413',header:'#8138c2',extra:'#b00e79',footer:'#007058'}
+const stage=$('#zoneCanvas')
+let zones,zoneKey,zoneDraw,zonePreview=0,zoneProposal
+function zoneStart(){
+ const W=st.src.width,H=st.src.height,s=Math.min(1,1250/Math.max(W,H))
+ stage.width=Math.round(W*s);stage.height=Math.round(H*s)
+ zoneKey='product';zoneDraw=null;zonePreview=0
+ zones={...(st.zones||st.autoZones||{})}
+ $('#zoneColour').checked=st.colour!==false
+ $('#zones').showModal()
+ zoneRefresh()
+}
+function paintZones(){
+ const g=stage.getContext('2d'),w=stage.width,h=stage.height
+ g.clearRect(0,0,w,h);g.drawImage(st.src,0,0,w,h)
+ const unit=w/Math.max(100,stage.getBoundingClientRect().width)
+ for(const key of [...Object.keys(zoneNames).filter(n=>n!==zoneKey),zoneKey]){
+  if(!zones[key])continue
+  const [x,y,r,b]=zones[key].map((v,i)=>v*(i%2?h:w))
+  const active=key===zoneKey
+  g.lineWidth=unit*(active?4:2.5);g.strokeStyle='#ffffff'
+  g.strokeRect(x,y,r-x,b-y)
+  g.fillStyle=zoneMarks[key]+(active?'27':'0d')
+  g.fillRect(x,y,r-x,b-y)
+  g.lineWidth=unit*(active?2.6:1.6);g.strokeStyle=zoneMarks[key]
+  g.strokeRect(x,y,r-x,b-y)
+  const size=13*unit
+  g.font='bold '+size+'px sans-serif';g.textBaseline='middle'
+  g.fillStyle=zoneMarks[key]
+  const left=Math.min(x,w-size*3.2),top=Math.min(y,h-size*1.6)
+  g.fillRect(left,top,size*3.2,size*1.6)
+  g.fillStyle='white';g.fillText(zoneNames[key],left+size*.56,top+size*.84)
+  if(active)for(const a of [x,r])for(const c of [y,b]){
+   g.fillStyle=zoneMarks[key];g.fillRect(a-5*unit,c-5*unit,10*unit,10*unit)
+  }
+ }
+}
+function zoneRefresh(){
+ paintZones()
+ $$('[data-zone]').forEach(el=>{
+  const n=el.dataset.zone;el.classList.toggle('on',n===zoneKey)
+  el.classList.toggle('empty',!zones[n]);el.style.setProperty('--mark',zoneMarks[n])
+  el.setAttribute('aria-pressed',String(n===zoneKey))
+ })
+ $('#zoneRemove').disabled=!zones[zoneKey]
+ zoneProposal=zoneDesign(st.src,zones,$('#zoneColour').checked)
+ $('#zoneHint').textContent=zoneProposal?'可重画选框，或拖动当前框的角调整大小。':'请至少框选商品和文案。'
+ $('#zoneHint').classList.toggle('error',!zoneProposal)
+ $('#zoneApply').disabled=!zoneProposal;$('#zoneNext').disabled=!zoneProposal
+ showZonePreview()
+}
+function showZonePreview(){
+ $('#zonePreview').replaceChildren()
+ $('#zoneLook').textContent='';$('#zoneNote').textContent=''
+ if(!zoneProposal)return
+ const temp={...st,design:zoneProposal}
+ $('#zonePreview').append(flexCover(temp,zonePreview,530))
+ $('#zoneLook').textContent=campaigns[campaignIndex(zonePreview,st.variant)][0]
+ const tinted=Object.keys(zoneProposal.blocks).filter(k=>zoneProposal.blocks[k].tint)
+ $('#zoneNote').textContent=tinted.length?tinted.map(k=>zoneNames[k]).join('、')+'已跟随主题配色，其他区域保留原图。':'各区域保留原有底色和文字，按比例重新排列。'
+}
+function zonePoint(e){
+ const b=stage.getBoundingClientRect()
+ return [clamp((e.clientX-b.left)/b.width),clamp((e.clientY-b.top)/b.height)]
+}
+stage.onpointerdown=e=>{
+ if(!e.isPrimary||zoneDraw)return
+ const q=zonePoint(e),r=zones[zoneKey],bounds=stage.getBoundingClientRect()
+ zoneDraw={start:q,old:r}
+ if(r)for(const i of [0,2])for(const j of [1,3]){
+  if(Math.hypot((q[0]-r[i])*bounds.width,(q[1]-r[j])*bounds.height)<16)zoneDraw.start=[r[2-i],r[4-j]]
+ }
+ stage.setPointerCapture(e.pointerId)
+}
+stage.onpointermove=e=>{
+ if(!zoneDraw||!e.isPrimary)return
+ const [x,y]=zoneDraw.start,[a,b]=zonePoint(e)
+ zones[zoneKey]=[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)]
+ paintZones()
+}
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+ if(!zoneDraw||!e.isPrimary)return
+ if(e.type==='pointerup')stage.onpointermove(e)
+ const r=zones[zoneKey]
+ if(e.type!=='pointerup'||!r||(r[2]-r[0])*st.src.width<4||(r[3]-r[1])*st.src.height<4)
+  zones[zoneKey]=zoneDraw.old
+ zoneDraw=null;zoneRefresh()
+}
+$('#zoneTabs').onclick=e=>{const key=e.target.dataset.zone;if(key){zoneKey=key;zoneRefresh()}}
+$('#zoneRemove').onclick=()=>{delete zones[zoneKey];zoneRefresh()}
+$('#zoneReset').onclick=()=>{zones={...st.autoZones};zoneRefresh()}
+$('#zoneNext').onclick=()=>{zonePreview=(zonePreview+1)%10;showZonePreview()}
+$('#zoneColour').onchange=zoneRefresh
+$('#zoneEdit').onclick=zoneStart
+$('#reflow').onclick=()=>{if(!st.zoned)return zoneStart();showGeneric('reflow');previews()}
+$('#zoneApply').onclick=()=>{
+ if(!zoneProposal)return
+ st.zones={...zones};st.editedZones=true;st.colour=$('#zoneColour').checked;st.zoned=zoneProposal
+ $('#zones').close();showGeneric('reflow');previews()
+}
+$('#zones').onclose=()=>{zoneProposal=zones=zoneDraw=null;stage.width=stage.height=1;$('#zonePreview').replaceChildren()}
+
 async function boot(){
  const backgrounds=textures().catch(()=>{scenes.length=0})
  try{

@@ -615,6 +615,7 @@ function studioComposition(g,parts,id,flip,locked){
 }
 
 function renderCover(state,id,side=0){
+ if(state.design?.flex)return flexCover(state,id,side)
  if(state.design)return designCover(state,id,side)
  const {src,parts,locked,variant,layer,frame}=state
  const w=src.width,h=src.height,s=side?Math.min(1,side/Math.max(w,h)):1
