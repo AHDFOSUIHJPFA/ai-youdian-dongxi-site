@@ -6,9 +6,10 @@
 <meta name="referrer" content="no-referrer">
 <title>电商首图 · AI有点东西</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./cover.css?v=1">
-<script defer src="./cover-render.js?v=1"></script>
-<script defer src="./cover.js?v=1"></script>
+<link rel="stylesheet" href="./cover.css?v=2">
+<script defer src="./cover-render.js?v=2"></script>
+<script defer src="./cover-design.js?v=2"></script>
+<script defer src="./cover.js?v=2"></script>
 </head><body>
 <header class="mast"><div class="shell">
 <a class="brand" href="./"><img src="./favicon.svg" width="38" height="38" alt="">AI有点东西</a><span class="divider">每日选题库</span>
@@ -21,7 +22,7 @@
 <button id="source" aria-label="更换商品首图" title="点击或拖入商品首图"><span id="canvasbox">点击选择首图</span><em data-icon="upload">更换原图</em></button>
 <div id="info"><strong id="name">正在载入 AM60 示例…</strong><p id="dims" class="dim"></p><p id="hint">支持拖放或粘贴图片</p><button class="link" id="demo" hidden>使用 AM60 示例</button></div>
 <div id="options" hidden class="stack" style="gap:12px">
-<div id="preset" class="lockrow"><div class="row"><span data-icon="lock"></span><strong>鼠标与文字已锁定</strong></div><p class="muted"><span id="locktip">同步保留品牌标志、磁吸录音图和赠品图。</span></p><label class="check" id="fixed"><input id="locked" type="checkbox">固定原布局</label></div>
+<div id="preset" class="lockrow"><div class="row"><span data-icon="lock"></span><strong><span id="matched">已保留商品与原文</span></strong></div><p class="muted"><span id="locktip">同步保留品牌标志、磁吸录音图和赠品图。</span></p><label class="check" id="fixed"><input id="locked" type="checkbox">固定左文右图</label></div>
 <div id="generic" class="stack" style="gap:12px" hidden>
 <div class="modes"><button id="replace" class="on">提取前景</button><button id="frame">整图加框</button></div>
 <div id="tune" class="stack" style="gap:10px">
@@ -47,9 +48,9 @@
 <div id="paintbox"><canvas id="editor"></canvas></div><div class="spread wrap"><label class="check"><input id="overlay" type="checkbox">红色显示保留区</label><div class="row"><button class="btn" data-close>取消</button><button class="btn primary" id="apply">应用调整</button></div></div></dialog>
 <dialog id="guide"><div class="spread"><h2>如何制作首图</h2><button class="btn square" data-close data-icon="x" aria-label="关闭"></button></div>
 <p>点击「选择首图」，也可以直接拖入或粘贴图片。支持 25 MB 以内的 PNG、JPG 和 WebP，边长 64 至 4096 像素，总像素不超过 900 万。</p>
-<p>橙色「一只鼠标 还能当录音笔」AM60 原版首图可自动匹配专用版式，保留鼠标、文字、品牌标志和赠品。默认固定原布局。页面示例取自选题库的公开封面。</p>
-<p>其他图片会按颜色提取前景。放大后点击「对比原图」检查文字和商品边缘。若有遗漏，可调整保留区域，或选「整图加框」保留整张图片。</p>
-<p>「换一批」切换背景和场景。「一键生成 10 张」按原尺寸生成 PNG，可以单张下载或打包下载。所有合成都在浏览器内完成，关闭网页前请下载。</p>
+<p>支持橙色 AM60 和两款黑白双鼠 M111 原版首图。匹配成功后，商品和文字从原图提取，不重写文案。默认按不同风格编排标题、商品、赠品和底栏。勾选「固定左文右图」可以统一位置。页面示例取自选题库的公开封面。</p>
+<p>其他图片不套用上述版式。未识别的非透明首图默认整图加框，避免误删商品。也可以手动选择「提取前景」。放大后点击「对比原图」检查文字和商品边缘。若有遗漏，可调整保留区域，或选「整图加框」保留整张图片。</p>
+<p>「换一批」切换另一组预设风格。「一键生成 10 张」按原尺寸生成 PNG，可以单张下载或打包下载。所有合成都在浏览器内完成，关闭网页前请下载。</p>
 </dialog>
 <div role="status" id="toast" hidden></div>
 </body></html>

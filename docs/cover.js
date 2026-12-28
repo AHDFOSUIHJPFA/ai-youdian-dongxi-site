@@ -39,14 +39,17 @@ async function boundedDecode(img){
   await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(reject,8000)})])
  }finally{clearTimeout(timer)}
 }
-async function textures(){
- const assets=await Promise.all([1,2,3].map(async n=>{
+let loadingArt
+function textures(){
+ if(!loadingArt)loadingArt=Promise.all([1,2,3,4,5].map(async n=>{
   const img=new Image()
-  img.src='./cover-art/series-'+n+'.webp'
-  await boundedDecode(img)
-  return img
- }))
- scenes.push(...assets)
+  img.src=n<=3?'./cover-art/series-'+n+'.webp':'./cover-art/design-'+(n-4)+'.webp'
+  try{await boundedDecode(img);return img}catch{return null}
+ })).then(assets=>{
+  if(assets.slice(0,3).every(Boolean))scenes.push(...assets.slice(0,3))
+  artboards.push(...assets.slice(3))
+ })
+ return loadingArt
 }
 function thumb(c,max){
  const scale=Math.min(1,max/Math.max(c.width,c.height)),t=canvas(Math.round(c.width*scale),Math.round(c.height*scale))
@@ -55,7 +58,7 @@ function thumb(c,max){
 }
 function remask(){
  const result=automaticMask(st.src,Number($('#tol').value))
- st.sourceLight=result.bg?result.bg[0]*.299+result.bg[1]*.587+result.bg[2]*.114>=132:true;st.alpha=result.alpha;st.mask=result.mask;st.layer=masked(st.src,st.mask);st.touched=false
+ st.sourceLight=result.bg?result.bg[0]*.299+result.bg[1]*.587+result.bg[2]*.114>=132:true;st.alpha=result.alpha;st.mask=result.mask;st.layer=masked(st.src,st.mask);st.touched=false;st.known=result.kind
  $('#tip').textContent=result.kind?'已匹配 '+result.kind+' 版式，请放大检查商品和文字。':result.alpha?'已保留原图透明通道。':result.share>.88||result.share<.06?'前景面积异常，请手动调整保留区域或改用整图加框。':'请放大检查文字与商品边缘。若有遗漏，用「保留」画笔补回。'
 }
 async function loadSource(file=null){
@@ -72,9 +75,13 @@ async function loadSource(file=null){
   sample=demoSource
   src=sample.src
  }
- const preset=!sample&&matchesAM60(src)
+ await textures()
+ const dual=!sample&&detectM111(src)
+ const orange=!sample&&!dual&&matchesAM60(src)
+ const preset=!!(dual||orange)
+ const design=dual?splitM111(src,dual):orange?splitOrange(src):null
  const name=file?file.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,48)||'商品':'AM60'
- st={src,parts:preset?amLayers(src):null,name,variant:0,frame:false,edge:'',wash:sample?0:.15,locked:true,...sample}
+ st={src,design,name:dual?'M111':orange?'AM60':name,variant:0,frame:false,edge:'',wash:sample?0:.15,locked:false,...sample}
  $('#source').title='更换原图，支持拖放或粘贴图片'
  $('#canvasbox').replaceChildren(thumb(src,800))
  $('#name').textContent=file?file.name:'AM60 · 示例首图'
@@ -83,19 +90,27 @@ async function loadSource(file=null){
  $('#demo').hidden=!file
  $('#options').hidden=false;$('#preset').hidden=!preset&&!sample;$('#generic').hidden=preset||!!sample
  $('#fixed').hidden=!!sample
- $('#locktip').textContent=sample?'这是选题库的 AM60 示例。选入自己的首图即可更换。':'保留原图的品牌标志、磁吸录音图和赠品图。'
- $('#locked').checked=true
+ $('#matched').textContent=dual?'M111 · 双鼠已锁定':sample?'AM60 · 示例':'AM60 · 鼠标已锁定'
+ $('#locktip').textContent=sample?'选入 M111 或 AM60 原版首图，自动匹配商品和文案。':dual?'黑白两款鼠标取自原图，保留品牌、卖点、赠品与售后信息。':'沿用原图鼠标、文案、磁吸录音和赠品图。'
+ $('#locked').checked=false
  $('#wash').value=15;$('#mix').textContent='15%';$('#tol').value=51;$('#readout').textContent='51'
  $('#replace').classList.add('on');$('#frame').classList.remove('on');$('#tune').hidden=false
  $$('[data-edge]').forEach(b=>b.classList.toggle('on',!b.dataset.edge))
- if(!preset&&!sample)remask()
+ if(!preset&&!sample){
+  remask()
+  if(!st.alpha&&!st.known){
+   st.frame=true
+   $('#frame').classList.add('on');$('#replace').classList.remove('on');$('#tune').hidden=true
+   $('#tip').textContent='未匹配专用版式，已保留整图。可选择「提取前景」并检查白色商品边缘。'
+  }
+ }
  previews()
 }
 function previews(){
- const turn=++epoch;chooseCollection(st.variant);
+ const turn=++epoch;layoutChoice(st.variant,st.design)
  files=[]
  $('#result').textContent='风格预览 · 10 款'
- $('#subtitle').textContent=(photoreal?'实景与光影':'创意插画')+'　·　点击图片对比原图'
+ $('#subtitle').textContent=(st.design?'商品专版':photoreal?'实景与光影':'创意插画')+'　·　点击图片对比原图'
  $('#grid').replaceChildren()
  $('#generate').innerHTML=ico('spark')+'一键生成 10 张'
  say('本机合成，原图不会上传。')

@@ -615,6 +615,7 @@ function studioComposition(g,parts,id,flip,locked){
 }
 
 function renderCover(state,id,side=0){
+ if(state.design)return designCover(state,id,side)
  const {src,parts,locked,variant,layer,frame}=state
  const w=src.width,h=src.height,s=side?Math.min(1,side/Math.max(w,h)):1
  const c=canvas(Math.round(w*s),Math.round(h*s)),g=c.getContext('2d')
@@ -740,5 +741,5 @@ function publicSample(poster){
  const base=src.getContext('2d'),glow=base.createLinearGradient(115,1100,1120,60)
  glow.addColorStop(0,'#1d599c');glow.addColorStop(.52,'#8decff');glow.addColorStop(1,'#3a6ad5')
  base.fillStyle=glow;base.fillRect(0,0,1280,1280);base.drawImage(layer,0,0)
- return {src,layer,sourceLight:true,wash:0}
+ return {src,layer,sourceLight:true,wash:0,design:{demo:true,product:item,model:brand,title1:title,title2:caption,wave}}
 }
