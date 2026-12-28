@@ -1,0 +1,296 @@
+[
+  {
+    "id": "2026-12-28-am60",
+    "model": "AM60",
+    "date": "2026-12-28",
+    "title": "一只鼠标，还能当录音笔",
+    "items": [
+      {
+        "name": "深蓝声波",
+        "file": "am60/01.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1302597,
+        "sha256": "063db2ddb247af06b1ceff51a78706e8a9209ded2f811422ba6b04367ee7d596",
+        "thumb": "am60/01.webp"
+      },
+      {
+        "name": "明黄撞黑",
+        "file": "am60/02.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 953010,
+        "sha256": "9711600ddc931918bcf27d3e783d1c3175958c18066b238931c2e4a106d6ca5e",
+        "thumb": "am60/02.webp"
+      },
+      {
+        "name": "银白朱红",
+        "file": "am60/03.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1386640,
+        "sha256": "91876d57ccbf7ce66defa7739b5665d4075c2506a77e3f3cc38b6077b92ce271",
+        "thumb": "am60/03.webp"
+      },
+      {
+        "name": "翡翠鎏金",
+        "file": "am60/04.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1536433,
+        "sha256": "f158b41391b2e5d6054c4974083efc151fe074bf750dcf429b6f4309a93a0cf0",
+        "thumb": "am60/04.webp"
+      },
+      {
+        "name": "漫画波普",
+        "file": "am60/05.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1028886,
+        "sha256": "2dd38ce5a605b41cc6a4b0268d7e1feccc38a93c336388883405e409ec1e1879",
+        "thumb": "am60/05.webp"
+      },
+      {
+        "name": "窗边晨光",
+        "file": "am60/06.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1714792,
+        "sha256": "2427c25cca2df94672b34265cb555b92e2601afee0dd0cf57762da78ec892d78",
+        "thumb": "am60/06.webp"
+      },
+      {
+        "name": "极光紫晶",
+        "file": "am60/07.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1166106,
+        "sha256": "1da1329d4f54a48f3c213fce77ca100e054a89737b31fb940bcd7d016aabdadb",
+        "thumb": "am60/07.webp"
+      },
+      {
+        "name": "朱砂水墨",
+        "file": "am60/08.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1837426,
+        "sha256": "b278d9b41458118fdf25044df47ab84e07c4d507d35f1d450143a84b2e26ce3e",
+        "thumb": "am60/08.webp"
+      },
+      {
+        "name": "曜石黑金",
+        "file": "am60/09.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1467692,
+        "sha256": "795dcf62793ccc9b38ac75d4b2c2ca34ea37fc5981f22b9fa6e9fa15db5191ff",
+        "thumb": "am60/09.webp"
+      },
+      {
+        "name": "霓虹暮光",
+        "file": "am60/10.png",
+        "width": 1536,
+        "height": 1536,
+        "bytes": 1346825,
+        "sha256": "66d1b3ece4d4956b66edb46373dda509a384a0f68644cbfcb274fc0175b1121b",
+        "thumb": "am60/10.webp"
+      }
+    ]
+  },
+  {
+    "id": "2026-12-28-am30",
+    "model": "AM30",
+    "date": "2026-12-28",
+    "title": "搭载 DeepSeek-R1 与讯飞星火双模型",
+    "items": [
+      {
+        "name": "深蓝声波",
+        "file": "am30/01.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 446231,
+        "sha256": "95c26aba4c809fdb08b4ca6f35b6747ee078f64f3784f9eee1738cd13fec85fe",
+        "thumb": "am30/01.webp"
+      },
+      {
+        "name": "明黄撞黑",
+        "file": "am30/02.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 342477,
+        "sha256": "97b163bf912a98c6f84c3258939d4fbbe5fe2a300da0800565ed0318f10d57ce",
+        "thumb": "am30/02.webp"
+      },
+      {
+        "name": "银白朱红",
+        "file": "am30/03.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 349085,
+        "sha256": "8becc5138ffd6c2a542a4a0b8d1371baa269eb26acf1e83ec0624c6af9d0a3f6",
+        "thumb": "am30/03.webp"
+      },
+      {
+        "name": "翡翠鎏金",
+        "file": "am30/04.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 494059,
+        "sha256": "87017864ba20d5d3761eb1d95a0bac05c1974ab00b99a3c59e1c6015b10c002a",
+        "thumb": "am30/04.webp"
+      },
+      {
+        "name": "漫画波普",
+        "file": "am30/05.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 369372,
+        "sha256": "4932a978f0b14e4b47b6ab719f1724bf112ac91d7bd9af54b2fac86885145a24",
+        "thumb": "am30/05.webp"
+      },
+      {
+        "name": "窗边晨光",
+        "file": "am30/06.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 517301,
+        "sha256": "9d4383e609f8928237c27a679b23decf14067299d3dfc001bccb63a52352bce6",
+        "thumb": "am30/06.webp"
+      },
+      {
+        "name": "极光紫晶",
+        "file": "am30/07.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 381101,
+        "sha256": "7d5e29ff4cac2ac1b20d9709fbe0419f691c8fbbd6143b16cb2ef9945bba9d5c",
+        "thumb": "am30/07.webp"
+      },
+      {
+        "name": "朱砂水墨",
+        "file": "am30/08.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 607949,
+        "sha256": "0f9059e077febb2066b3e0764eb55912c2114edba707e53fab5fd569acbe13a8",
+        "thumb": "am30/08.webp"
+      },
+      {
+        "name": "曜石黑金",
+        "file": "am30/09.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 489439,
+        "sha256": "95d3491b90a785984a594bd3a98943a52f38fbad1ccd00cb8ba650a175c23757",
+        "thumb": "am30/09.webp"
+      },
+      {
+        "name": "霓虹暮光",
+        "file": "am30/10.png",
+        "width": 800,
+        "height": 800,
+        "bytes": 450851,
+        "sha256": "2dd2b6848f6a233477bcfd57204b8a3f653814544ff76145e34c75e557a0123d",
+        "thumb": "am30/10.webp"
+      }
+    ]
+  },
+  {
+    "id": "2026-12-28-m111",
+    "model": "M111",
+    "date": "2026-12-28",
+    "title": "会说话，就会打字",
+    "items": [
+      {
+        "name": "深蓝声波",
+        "file": "m111/01.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 678312,
+        "sha256": "c355688d003bbdd51ae0dcc8d59e8af10a613196db5f3e5713ba6ac63688befd",
+        "thumb": "m111/01.webp"
+      },
+      {
+        "name": "明黄撞黑",
+        "file": "m111/02.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 438901,
+        "sha256": "f5b014368c391e88ee0d8094b8209fb2e9e035a7de6fe76136fe428cc9b34048",
+        "thumb": "m111/02.webp"
+      },
+      {
+        "name": "银白朱红",
+        "file": "m111/03.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 610372,
+        "sha256": "fbe81f675505d414c100ddc7d7d26977534861ff967cfdc7863676cbbe3bef3d",
+        "thumb": "m111/03.webp"
+      },
+      {
+        "name": "翡翠鎏金",
+        "file": "m111/04.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 714768,
+        "sha256": "e58ef46722d483275ab67384f8091c78fe3a09c68d35dea7b5eda0401a5bdff3",
+        "thumb": "m111/04.webp"
+      },
+      {
+        "name": "漫画波普",
+        "file": "m111/05.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 521745,
+        "sha256": "2b6015ddba86f1f77d2696f8db1736ec26ff73e1fa66feb20b2eca70b57e9b42",
+        "thumb": "m111/05.webp"
+      },
+      {
+        "name": "窗边晨光",
+        "file": "m111/06.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 924620,
+        "sha256": "4fd16f7a01a481d9b366b3e936f8e7a66a8b728a2731c85571403b07db3a03d4",
+        "thumb": "m111/06.webp"
+      },
+      {
+        "name": "极光紫晶",
+        "file": "m111/07.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 631432,
+        "sha256": "8816d1d7b8844a12d88baf62c4ec26b5eff2978d18aeaca10b05b10d7b1a77cc",
+        "thumb": "m111/07.webp"
+      },
+      {
+        "name": "朱砂水墨",
+        "file": "m111/08.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 1001139,
+        "sha256": "fe9ddb4453fa1578bfe9e6473fbf0a9a54ad81884635ac770f54f7f957327558",
+        "thumb": "m111/08.webp"
+      },
+      {
+        "name": "曜石黑金",
+        "file": "m111/09.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 658995,
+        "sha256": "0561b3c5c9c631b9e41f9743be593f09860e23c908e129ce303b15c1e759d592",
+        "thumb": "m111/09.webp"
+      },
+      {
+        "name": "霓虹暮光",
+        "file": "m111/10.png",
+        "width": 1254,
+        "height": 1254,
+        "bytes": 647590,
+        "sha256": "ace0f338ab11711176218eb2b3e5422052e6bdb2efb57264368f8beb493e6cf3",
+        "thumb": "m111/10.webp"
+      }
+    ]
+  }
+]

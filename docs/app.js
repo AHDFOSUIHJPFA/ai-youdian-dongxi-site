@@ -3,9 +3,6 @@ const $ = selector=>document.querySelector(selector)
 const html = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths = {
   film:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm5 5 6 4-6 4Z',
-  upload:'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
-  lock:'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
-  spark:'M10 3 8 9 2 11l6 2 2 7 2-7 6-2-6-2ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5',
   history:'M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-4v6l3 2',
   search:'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
   copy:'M9 8h10a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1',
@@ -123,44 +120,65 @@ function playVersion(at){
   film.play().catch(()=>toast('请点短片上的播放键，或下载后试听'))
   film.scrollIntoView({block:'nearest'})
 }
-// The product calendar is independent of news issue dates.
+// Video delivery dates are independent of news issues.
 let drops=[], selectedDrop, pendingDrops
 const onVideoPage=()=>/^#douyin(?:-\d{4}-\d{2}-\d{2})?$/.test(location.hash)
-function validMovieParts(v,date=''){
-  if(date>='2026-12-27'||v.storage!==undefined||v.fps!==undefined){
-    if(v.storage!=='repository'||v.fps!==60||v.frames!==3600||!v.parts||
-       v.videoBitrate<15000000||v.videoBitrate>20000000)return false
-  }
-  if(v.parts===undefined)return true
-  return Number.isSafeInteger(v.videoBitrate)&&v.videoBitrate>=8000000&&
-    Array.isArray(v.parts)&&v.parts.length>0&&v.parts.length<=99&&
-    v.parts.every(p=>Number.isSafeInteger(p.bytes)&&p.bytes>0&&/^[a-f0-9]{64}$/.test(p.sha256))&&
+const validHash=h=>typeof h==='string'&&/^[a-f\d]{64}$/i.test(h)
+const validSize=n=>Number.isSafeInteger(n)&&n>0
+function validMovieParts(v){
+  if(v.parts==null)return true
+  return Array.isArray(v.parts)&&v.parts.length>0&&
+    v.parts.every(p=>validSize(p?.bytes)&&validHash(p.sha256))&&
     v.parts.reduce((sum,p)=>sum+p.bytes,0)===v.bytes
+}
+function movieItems(items){
+  const used=new Set(),counts=new Map(),output=[]
+  for(const v of items){
+    if(typeof v?.model!=='string'||!v.model.trim()||typeof v.title!=='string'||!v.title.trim()||
+       !validSize(v.width)||!validSize(v.height)||!Number.isFinite(v.duration)||v.duration<=0||
+       !validSize(v.bytes)||!validMovieParts(v))continue
+    const model=v.model.trim()
+    // Older deliveries use the lowercase model as the filename, one per date.
+    const fallback=model.toLowerCase().replace(/[^\p{L}\p{N}_.-]+/gu,'-')
+    const stem=String(v.file||v.filename||v.slug||v.id||fallback).replace(/\.mp4$/i,'')
+    if(!/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(stem))continue
+    let slug=stem,n=1
+    while(used.has(slug))slug=stem+'-'+(++n)
+    const poster=v.poster||slug+'.jpg'
+    if(typeof poster!=='string'||!/^[\p{L}\p{N}_-][\p{L}\p{N}_.-]*\.(?:jpe?g|webp|png)$/iu.test(poster))continue
+    const tags=Array.isArray(v.tags)?v.tags.filter(t=>typeof t==='string'&&t.trim()):[]
+    const order=(counts.get(model)||0)+1
+    counts.set(model,order)
+    used.add(slug)
+    output.push({...v,model,tags,slug,poster,order})
+  }
+  return output.map(v=>({...v,label:counts.get(v.model)>1?v.model+' · '+String(v.order).padStart(2,'0'):v.model}))
 }
 function videoIndex(){
   if(!pendingDrops)pendingDrops=fetchOK('douyin/index.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
     if(!Array.isArray(data))throw Error('视频目录异常')
-    const good=data.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d?.date)&&Array.isArray(d.items)&&
-      d.items.length===2&&['AM60','AM30'].every((model,i)=>{
-        const v=d.items[i]
-        return v&&v.model===model&&typeof v.title==='string'&&v.title.trim()&&Array.isArray(v.tags)&&v.tags.length&&
-          v.duration===60&&v.width===1920&&v.height===1080&&v.bytes>0&&validMovieParts(v,d.date)&&[v.sha256,v.posterSha256].every(h=>/^[a-f0-9]{64}$/.test(h))
-      }))
-    if(!good.length||good.length!==data.length)throw Error('视频资料不完整')
+    const byDate=new Map()
+    for(const d of data){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d?.date)||!Array.isArray(d.items))continue
+      if(!byDate.has(d.date))byDate.set(d.date,[])
+      byDate.get(d.date).push(...d.items)
+    }
+    const good=Array.from(byDate,([date,items])=>({date,items:movieItems(items)})).filter(d=>d.items.length)
+    if(data.length&&!good.length)throw Error('视频资料不完整')
     drops=good.sort((a,b)=>b.date.localeCompare(a.date))
     return drops
   }).finally(()=>{pendingDrops=null})
   return pendingDrops
 }
 function movieFile(date,v,poster=false){
-  const ext=poster?'jpg':'mp4'
-  const rev=(poster?v.posterSha256:v.sha256).slice(0,12)
-  return `douyin/${date}/${v.model.toLowerCase()}.${ext}?v=${rev}`
+  const filename=poster?v.poster:v.slug+'.mp4'
+  const hash=poster?v.posterSha256:v.sha256
+  return 'douyin/'+date+'/'+encodeURIComponent(filename)+(validHash(hash)?'?v='+hash.slice(0,12):'')
 }
 // Both actions use the same checked bytes. Do not fetch a video until requested.
 async function assembleFilm(date,v,progress,signal){
   const prefix=v.storage==='repository'
-    ? `https://raw.githubusercontent.com/AHDFOSUIHJPFA/ai-youdian-dongxi-site/main/video-parts/${date}/${v.model.toLowerCase()}.mp4`
+    ? `https://raw.githubusercontent.com/AHDFOSUIHJPFA/ai-youdian-dongxi-site/main/video-parts/${date}/${encodeURIComponent(v.slug)}.mp4`
     : movieFile(date,v).split('?')[0]
   const data=new Array(v.parts.length)
   const loaded=v.parts.map(()=>0)
@@ -185,7 +203,7 @@ async function assembleFilm(date,v,progress,signal){
         if(size!==p.bytes)throw Error('分段长度异常')
         const hash=await crypto.subtle.digest('SHA-256',buf)
         const hex=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
-        if(hex!==p.sha256)throw Error('分段校验失败')
+        if(hex!==p.sha256.toLowerCase())throw Error('分段校验失败')
         data[i]=new Blob([buf])
         return
       }catch(err){
@@ -263,189 +281,68 @@ function setupMovie(card,date,v){
 }
 function promoEntry(){
   return `<button class="promo-entry" data-do="video"><span class="entry-icon">${ico('film')}</span>
-    <strong>抖音视频</strong><span class="entry-products">AM60 <i></i> AM30</span>
-    <span class="entry-hint">下载横屏视频和封面，复制标题和话题</span>
+    <strong>抖音视频</strong><span class="entry-hint">下载视频和封面，复制标题和话题</span>
     <span class="entry-right"><span id="promo-date"></span>${ico('arrow')}</span></button>`
 }
+function filmRatio(w,h){
+  let a=w,b=h
+  while(b)[a,b]=[b,a%b]
+  return (w/a)+':'+(h/a)
+}
 function videoCard(v,date){
-  const id=v.model
-  const copy=(part,label,cls='')=>`<button class="${cls}" data-do="copy-video" data-model="${id}" data-part="${part}" aria-label="${id} ${label}">${ico('copy')}${label}</button>`
-  const size=(v.bytes/1000000).toFixed(1)+' MB'
-  const cover=movieFile(date,v,true)
-  const film=movieFile(date,v)
-  const quality=v.parts?'<span class="film-rate">'+(v.videoBitrate/1e6).toFixed(2)+' Mbps</span>':''
-  const play=v.parts?`<button class="film-start" aria-label="播放 ${id} 高码率视频"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 L19 12 L8 19 Z"/></svg><span aria-live="polite"></span></button>`:''
+  const label=html(v.label),id=html(v.slug),hasTags=v.tags.length>0
+  const copy=(part,text,cls='')=>`<button class="${cls}" data-do="copy-video" data-film="${id}" data-part="${part}" aria-label="${label} ${text}">${ico('copy')}${text}</button>`
+  const size=v.bytes<1000000?Math.ceil(v.bytes/1000)+' KB':(v.bytes/1000000).toFixed(1)+' MB'
+  const cover=movieFile(date,v,true),film=movieFile(date,v)
+  const name=id+'-'+date,ext=v.poster.split('.').pop()
+  const quality=Number.isFinite(v.videoBitrate)&&v.videoBitrate>0?`<span class="film-rate">${(v.videoBitrate/1e6).toFixed(2)} Mbps</span>`:''
+  const fps=Number.isFinite(v.fps)&&v.fps>0?' · '+Number(v.fps.toFixed(2))+' FPS':''
+  const play=v.parts?`<button class="film-start" aria-label="播放 ${label} 视频"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 L19 12 L8 19 Z"/></svg><span aria-live="polite"></span></button>`:''
   const save=v.parts?
-    `<button class="ghost film-fetch" aria-label="下载 ${id} 高码率视频（MP4，${size}）" data-filename="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></button>`:
-    `<a class="ghost" aria-label="下载 ${id} 视频（MP4，${size}）" href="${film}" download="${id}-${date}.mp4">${ico('download')}下载视频 <small>${size}</small></a>`
-  return `<article class="card movie-card" id="film-${id}" aria-label="${id} 宣传视频">
-    <div class="movie-heading"><h2>${id}</h2><span>${v.duration} 秒</span><span>16:9</span><span>1080P${v.fps===60?' · 60 FPS':''}</span>${quality}</div>
-    <div class="screen"><video playsinline preload="none" aria-label="${id} · ${html(v.title)}" poster="${cover}" ${v.parts?'':('controls src="'+film+'"')}></video>${play}</div>
+    `<button class="ghost film-fetch" aria-label="下载 ${label} 视频（MP4，${size}）" data-filename="${name}.mp4">${ico('download')}下载视频 <small>${size}</small></button>`:
+    `<a class="ghost" aria-label="下载 ${label} 视频（MP4，${size}）" href="${film}" download="${name}.mp4">${ico('download')}下载视频 <small>${size}</small></a>`
+  return `<article class="card movie-card" id="film-${id}" aria-label="${label} 视频">
+    <div class="movie-heading"><h2>${label}</h2><span>${Number(v.duration.toFixed(2))} 秒</span><span>${filmRatio(v.width,v.height)}</span><span>${v.width} × ${v.height}${fps}</span>${quality}</div>
+    <div class="screen"><video width="${v.width}" height="${v.height}" style="--film-ratio:${v.width}/${v.height}" playsinline preload="none" aria-label="${label} · ${html(v.title)}" poster="${cover}" ${v.parts?'':('controls src="'+film+'"')}></video>${play}</div>
     <div class="movie-info">
-      <div class="movie-label">抖音标题${copy('title','复制标题')}</div>
+      <div class="movie-label">抖音标题${hasTags?copy('title','复制标题'):''}</div>
       <h3>${html(v.title)}</h3>
-      <div class="movie-label">话题${copy('tags','复制话题')}</div>
-      <p class="hashes">${v.tags.map(t=>`<span>${html(t)}</span>`).join(' ')}</p>
+      ${hasTags?`<div class="movie-label">话题${copy('tags','复制话题')}</div>
+      <p class="hashes">${v.tags.map(t=>`<span>${html(t)}</span>`).join(' ')}</p>`:''}
     </div>
     <div class="movie-actions">
       ${save}
-      <a class="ghost" aria-label="下载 ${id} 封面（JPG，1920 × 1080）" href="${cover}" download="${id}-${date}-封面.jpg">${ico('image')}下载封面</a>
-      ${copy('both','复制标题和话题','solid copy-both')}
+      <a class="ghost" aria-label="下载 ${label} 封面（${ext.toUpperCase()}）" href="${cover}" download="${name}-封面.${ext}">${ico('image')}下载封面</a>
+      ${hasTags?copy('both','复制标题和话题','solid copy-both'):copy('title','复制标题','solid copy-both')}
     </div>
   </article>`
-}
-const privateOrigin='https://ai-video-style-am6030-9cf6.plum-stoat-8308.chatgpt.site'
-
-// The desk only holds a local selection. A new tab must acknowledge the handoff
-// before we release it, and separately confirm any saved settings.
-function setupReference(){
-  const shelf=$('.video-shelf'),pick=$('#ref-pick'),input=$('#ref-input')
-  const panel=$('#ref-panel'),name=$('#ref-name'),status=$('#ref-status')
-  const send=$('#ref-send'),cancel=$('#ref-cancel')
-  const direct=$('#ref-direct'),instant=$('#ref-instant'),help=$('#ref-help')
-  let file,tab,timer,sent=false,generating=false
-  function stop(){
-    window.removeEventListener('message',message)
-    clearTimeout(timer)
-    file=tab=null
-    sent=false
-    input.value=''
-    name.textContent=''
-    send.hidden=instant.hidden=true
-    direct.hidden=help.hidden=false
-    cancel.textContent='收起'
-  }
-  function dismiss(){
-    stop()
-    status.textContent=''
-    panel.hidden=true
-  }
-  function fallback(){
-    stop()
-    status.textContent=generating
-      ? '未确认传送。请在私密页登录后重新选片。若未打开新标签页，请点上方「立即生成」。'
-      : '未确认传送。可在已打开的私密页直接选片，或点「管理参考」登录后重新选择。'
-  }
-  function message(event){
-    if(!tab||event.source!==tab||event.origin!==privateOrigin)return
-    const data=event.data
-    if(data?.type==='am-reference-ready'&&file&&!sent){
-      try{
-        tab.postMessage({type:'am-reference-file',file},privateOrigin)
-        sent=true
-        cancel.textContent='收起'
-        status.textContent='已发送到私密页，正在等待接收确认。'
-      }catch{fallback()}
-    }else if(data?.type==='am-reference-received'&&sent&&file){
-      file=null
-      name.textContent=''
-      status.textContent=generating
-        ? '私密页已收到视频。请在那边确认生成，完成前保持私密页开启。'
-        : '私密页已收到视频。请在那边选择型号并确认保存。'
-      clearTimeout(timer)
-      timer=setTimeout(dismiss,15*60*1000)
-    }else if(data?.type==='am-reference-saved'&&sent&&!file&&Array.isArray(data.models)){
-      const saved=['AM60','AM30'].filter(model=>data.models.includes(model))
-      if(!saved.length)return
-      dismiss()
-      toast(saved.join('、')+(generating?' 参考已保存，生成进度请查看私密页':' 参考已保存，下次生成时生效'))
-    }
-  }
-  function choose(files){
-    if(!files?.length)return
-    const video=files[0]
-    const valid=files.length===1&&video.size>0&&
-      (video.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|mkv|avi|mpeg|mpg|3gp|mts|m2ts)$/i.test(video.name))
-    stop()
-    panel.hidden=false
-    if(!valid){
-      status.textContent='请选择一个非空的视频文件，例如 MP4、MOV 或 WebM。'
-      return
-    }
-    file=video
-    name.textContent=file.name
-    status.textContent='在私密页确认生成，完成前请保持该页开启。也可只保存参考，默认两款沿用，直到更换或清除。'
-    send.hidden=instant.hidden=false
-    direct.hidden=help.hidden=true
-    cancel.textContent='取消'
-  }
-  input.onchange=()=>choose(input.files)
-  pick.onclick=()=>input.click()
-  shelf.ondragover=e=>{
-    if(!Array.from(e.dataTransfer.types).includes('Files'))return
-    e.preventDefault()
-    e.dataTransfer.dropEffect='copy'
-    pick.classList.toggle('dragging',true)
-  }
-  shelf.ondragleave=e=>{
-    if(!shelf.contains(e.relatedTarget))pick.classList.toggle('dragging',false)
-  }
-  shelf.ondrop=e=>{
-    e.preventDefault()
-    pick.classList.toggle('dragging',false)
-    choose(e.dataTransfer.files)
-  }
-  cancel.onclick=()=>{dismiss();pick.focus()}
-  function handoff(wantInstant){
-    if(!file||tab)return
-    generating=wantInstant
-    send.hidden=instant.hidden=true
-    const destination=privateOrigin+'/?from=desk'+(generating?'&instant=1':'')
-    try{tab=window.open(destination,'_blank')}catch{}
-    if(!tab){fallback();return}
-    status.textContent=generating
-      ? '请在私密页确认生成，完成前保持该页开启。登录后若未带入视频，请重新选片。'
-      : '请在新标签页登录并确认。若未自动带入视频，可在私密页直接选片。'
-    window.addEventListener('message',message)
-    timer=setTimeout(fallback,90000)
-  }
-  send.onclick=()=>handoff(false)
-  instant.onclick=()=>handoff(true)
-  window.addEventListener('pagehide',dismiss)
-  closeFilms.push(()=>{
-    window.removeEventListener('pagehide',dismiss)
-    dismiss()
-  })
 }
 function showMovies(day){
   selectedDrop=day
   const latest=day.date===drops[0].date
-  document.title='AM60 和 AM30 抖音视频 · '+day.date+' · AI有点东西'
+  document.title='抖音视频 · '+day.date+' · AI有点东西'
   $('#latest').classList.toggle('active',false)
   $('#archive').classList.toggle('active',false)
   $('#movies').classList.toggle('active',true)
   const when=drops.length>1?`<label class="date-picker">${ico('calendar')}<select aria-label="选择视频日期" id="movie-date">
     ${drops.map(d=>`<option value="${d.date}"${d.date===day.date?' selected':''}>${d.date}${d===drops[0]?' · 最新':''}</option>`).join('')}
     </select></label>`:`<time class="date-picker" datetime="${day.date}">${ico('calendar')}${humanDay(day.date)}</time>`
-  app.innerHTML=`<section class="video-shelf" aria-label="每日两条抖音视频">
+  app.innerHTML=`<section class="video-shelf" aria-label="抖音视频">
     <div class="movie-title"><h1>抖音视频</h1>${when}
-    ${!latest?'<button class="back-latest" data-do="video">回到最新</button>':''}
-    <div class="ref-actions">
-      <input id="ref-input" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" hidden>
-      <button id="ref-pick" aria-controls="ref-panel">${ico('upload')}参考视频<small>点击或拖入</small></button>
-      <a href="${privateOrigin}/" target="_blank" rel="noopener noreferrer" title="在私密页查看、更换或清除参考视频">${ico('lock')}管理参考</a>
-      <a id="ref-direct" class="solid" href="${privateOrigin}/?instant=1" target="_blank" rel="noopener noreferrer" aria-describedby="ref-help">${ico('spark')}立即生成</a>
-    </div></div>
-    <p id="ref-help">可直接使用已保存的参考或原有风格。请在私密页确认生成，完成前保持该页开启。</p>
-    <div id="ref-panel" hidden>
-      <div class="ref-info" role="status"><strong id="ref-name"></strong><span id="ref-status"></span></div>
-      <div class="ref-confirm">
-        <button class="ghost" id="ref-cancel">取消</button>
-        <button class="ghost" id="ref-send" hidden>去私密页确认</button>
-        <button class="solid" id="ref-instant" hidden>${ico('spark')}立即生成</button>
-      </div>
+      ${!latest?'<button class="back-latest" data-do="video">回到最新</button>':''}
+      <a class="film-covers" href="./cover.html?v=5">${ico('image')}电商首图${ico('arrow')}</a>
     </div>
-    <div class="film-shortcuts">${day.items.map(v=>`<button class="ghost" data-do="locate-film" data-model="${v.model}">${ico('film')}${v.model}</button>`).join('')}</div>
+    <p class="movie-summary">共 ${day.items.length} 条成片，可下载视频和封面，或复制发布文案。</p>
+    ${day.items.length>1?`<div class="film-shortcuts">${day.items.map(v=>`<button class="ghost" data-do="locate-film" data-film="${html(v.slug)}">${ico('film')}${html(v.label)}</button>`).join('')}</div>`:''}
     <div class="movie-grid">${day.items.map(v=>videoCard(v,day.date)).join('')}</div>
-    <div class="movie-foot"><span>视频为 MP4，封面为 JPG，均为 1920 × 1080。</span><button data-do="latest">查看 AI 日报 ${ico('arrow')}</button></div>
+    <div class="movie-foot"><span>视频为 MP4，下载后保留原始画幅和清晰度。</span><button data-do="latest">查看 AI 日报 ${ico('arrow')}</button></div>
   </section>`
-  setupReference()
   const picker=$('#movie-date')
   if(picker)picker.onchange=()=>openIssue('douyin-'+picker.value)
   const players=document.querySelectorAll('.movie-card video')
   day.items.forEach(v=>{
-    const card=$('#film-'+v.model)
-    if(v.parts&&card?.querySelector)setupMovie(card,day.date,v)
+    const card=document.getElementById('film-'+v.slug)
+    if(v.parts&&card)setupMovie(card,day.date,v)
   })
   players.forEach(v=>{
     v.onplay=()=>players.forEach(p=>{if(p!==v)p.pause()})
@@ -453,14 +350,14 @@ function showMovies(day){
   })
   goTop()
 }
-async function copyMovie(model,part){
-  const v=selectedDrop?.items.find(m=>m.model===model)
+async function copyMovie(slug,part){
+  const v=selectedDrop?.items.find(m=>m.slug===slug)
   if(!v)return
   const tags=v.tags.join(' ')
   const value=part==='title'?v.title:part==='tags'?tags:v.title+' '+tags
   try{
     await navigator.clipboard.writeText(value)
-    toast(model+' '+({title:'标题已复制',tags:'话题已复制',both:'标题和话题已复制'})[part])
+    toast(v.label+' '+({title:'标题已复制',tags:'话题已复制',both:'标题和话题已复制'})[part])
   }catch{
     const input=$('#manual textarea')
     input.value=value
@@ -472,8 +369,8 @@ async function copyMovie(model,part){
 function filmRows(q,clean){
   return drops.flatMap(d=>d.items.filter(v=>
     clean([d.date,'抖音视频',v.model,v.title,...v.tags].join(' ')).includes(q)
-  ).map(v=>`<button class="issue-row film-row" data-do="video" data-id="${d.date}" data-model="${v.model}">
-    <img loading="lazy" src="${movieFile(d.date,v,true)}" alt=""><span><small>${d.date}　抖音视频 · ${v.model}</small><b>${html(v.title)}</b></span>${ico('next')}</button>`)).join('')
+  ).map(v=>`<button class="issue-row film-row" data-do="video" data-id="${d.date}" data-film="${html(v.slug)}">
+    <img loading="lazy" src="${movieFile(d.date,v,true)}" alt=""><span><small>${d.date}　抖音视频 · ${html(v.label)}</small><b>${html(v.title)}</b></span>${ico('next')}</button>`)).join('')
 }
 function render(){
   $('#movies').classList.toggle('active',false)
@@ -505,7 +402,7 @@ function render(){
   renderNote()
   if(latest)videoIndex().then(([newest])=>{
     const label=$('#promo-date')
-    if(label)label.textContent=newest.date.slice(5).replace('-','/')+' · 2 条'
+    if(label&&newest)label.textContent=newest.date.slice(5).replace('-','/')+' · '+newest.items.length+' 条'
     if(lib.open)results()
   }).catch(()=>{})
 }
@@ -575,7 +472,7 @@ function txt(){
   a.remove()
   setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
-async function load(targetModel){
+async function load(targetFilm){
   closeFilms.splice(0).forEach(close=>close())
   const t=++ticket
   const video=onVideoPage()
@@ -586,12 +483,16 @@ async function load(targetModel){
       if(t!==ticket)return
       const date=location.hash.slice(8)
       const day=date?all.find(d=>d.date===date):all[0]
+      if(!all.length){
+        app.innerHTML='<div class="loading">暂无已交付的视频。 <a href="./cover.html?v=5" class="ghost">电商首图</a></div>'
+        return
+      }
       if(!day){
         app.innerHTML='<div class="loading">没有该日期的视频。 <button class="solid" data-do="video">查看最新视频</button></div>'
         return
       }
       showMovies(day)
-      if(targetModel==='AM60'||targetModel==='AM30')$('#film-'+targetModel).scrollIntoView({block:'nearest'})
+      if(targetFilm)document.getElementById('film-'+targetFilm)?.scrollIntoView({block:'nearest'})
       return
     }
     if(!catalog.length)catalog=await (await fetchOK('index.json',{cache:'no-cache'})).json()
@@ -607,11 +508,11 @@ async function load(targetModel){
     app.innerHTML='<div class="loading">'+(video?'视频目录暂时无法载入。':'本期暂时无法载入。')+'<button data-do="retry" class="solid">重新加载</button></div>'
   }
 }
-function openIssue(id,targetModel){
+function openIssue(id,targetFilm){
   if(lib.open)lib.close()
   const hash=!id||id===catalog[0]?.id?'':'#'+id
   if(location.hash!==hash)history.pushState({},'',location.pathname+location.search+hash)
-  load(targetModel)
+  load(targetFilm)
 }
 document.addEventListener('click',event=>{
   const b=event.target.closest('[data-do]')
@@ -624,9 +525,9 @@ document.addEventListener('click',event=>{
   }
   const d=b.dataset
   switch(d.do){
-    case 'video':openIssue('douyin'+(d.id?'-'+d.id:''),d.model);break
-    case 'copy-video':copyMovie(d.model,d.part);break
-    case 'locate-film':$('#film-'+d.model).scrollIntoView({block:'start'});break
+    case 'video':openIssue('douyin'+(d.id?'-'+d.id:''),d.film);break
+    case 'copy-video':copyMovie(d.film,d.part);break
+    case 'locate-film':document.getElementById('film-'+d.film)?.scrollIntoView({block:'start'});break
     case 'listen':playVersion(d.at);break
     case 'split':splitAt(d.at);break
     case 'top':goTop();break
