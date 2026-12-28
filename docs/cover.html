@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>电商首图 · AI有点东西</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./cover.css?v=1">
+<script defer src="./cover-render.js?v=1"></script>
+<script defer src="./cover.js?v=1"></script>
+</head><body>
+<header class="mast"><div class="shell">
+<a class="brand" href="./"><img src="./favicon.svg" width="38" height="38" alt="">AI有点东西</a><span class="divider">每日选题库</span>
+<nav aria-label="选题库导航"><a href="./">最新一期</a><a data-icon="film" href="./#douyin">抖音视频</a><a data-icon="image" aria-current="page" href="#main">电商首图</a></nav></div></header>
+<main id="main" class="shell">
+<div class="heading spread"><h1>电商首图</h1><button id="how" class="link" data-icon="info">使用说明</button></div>
+<noscript>请启用 JavaScript 后重新加载网页。</noscript>
+<div class="layout"><section class="panel card"><div class="spread"><h2>商品原图</h2><button class="link" id="choose" data-icon="upload">选择首图</button></div>
+<input id="file" type="file" accept="image/jpeg,image/webp,image/png" hidden>
+<button id="source" aria-label="更换商品首图" title="点击或拖入商品首图"><span id="canvasbox">点击选择首图</span><em data-icon="upload">更换原图</em></button>
+<div id="info"><strong id="name">正在载入 AM60 示例…</strong><p id="dims" class="dim"></p><p id="hint">支持拖放或粘贴图片</p><button class="link" id="demo" hidden>使用 AM60 示例</button></div>
+<div id="options" hidden class="stack" style="gap:12px">
+<div id="preset" class="lockrow"><div class="row"><span data-icon="lock"></span><strong>鼠标与文字已锁定</strong></div><p class="muted"><span id="locktip">同步保留品牌标志、磁吸录音图和赠品图。</span></p><label class="check" id="fixed"><input id="locked" type="checkbox">固定原布局</label></div>
+<div id="generic" class="stack" style="gap:12px" hidden>
+<div class="modes"><button id="replace" class="on">提取前景</button><button id="frame">整图加框</button></div>
+<div id="tune" class="stack" style="gap:10px">
+<label class="range"><span class="spread">去背景强度 <output id="readout">51</output></span><input id="tol" type="range" min="10" max="138" value="51"></label>
+<button class="btn" id="fix" data-icon="edit">调整保留区域</button>
+<label class="range"><span class="spread">原背景保留 <output id="mix">15%</output></span><input type="range" id="wash" min="0" max="85" step="5" value="15"></label>
+<div class="modes" id="edge"><button data-edge="" class="on">无描边</button><button data-edge="light">白描边</button><button data-edge="dark">黑描边</button></div>
+</div>
+<p class="muted" id="tip"></p></div></div>
+<button class="btn primary" id="generate" data-icon="spark" disabled>一键生成 10 张</button>
+<progress id="progress" value="0" max="10" hidden></progress>
+<div role="status" class="muted" id="msg">只在本浏览器处理，不上传原图。</div>
+</section>
+<section class="outputs"><div class="spread wrap top"><div><h2 id="result">风格预览</h2><p class="dim small" id="subtitle">点击图片放大，核对商品和文案</p></div><div class="row wrap"><button id="reroll" class="btn" data-icon="refresh" disabled>换一批</button><button id="zip" class="btn" data-icon="download" disabled>打包下载</button></div></div><div id="grid"></div></section>
+</div></main>
+<dialog id="original"><div class="spread"><div><h2 id="previewTitle"></h2><span id="num" class="muted"></span></div><button class="btn square" data-close data-icon="x" aria-label="关闭"></button></div>
+<div class="photo"><div id="big"></div></div>
+<div class="thumbs" id="thumbs"></div>
+<div class="spread wrap"><div class="row wrap"><button class="btn" id="compare">对比原图</button><button class="btn" id="zoom">查看原尺寸</button></div><div class="row wrap"><button class="btn primary" data-icon="download" id="single">下载 PNG</button></div></div></dialog>
+<dialog id="adjust"><div class="spread"><h2>调整保留区域</h2><button class="btn square" data-close data-icon="x" aria-label="关闭"></button></div>
+<p class="muted mt">棋盘格会换成新背景。用「保留」涂回原图内容，用「擦除」移走多余背景。</p>
+<nav id="tools"><button class="btn on" data-tool="add">保留</button><button class="btn" data-tool="cut">擦除</button><button class="btn" data-tool="rect">框选保留</button><button class="btn" data-tool="pick">选背景色</button><label class="row">笔刷<input id="size" type="range" min="2" max="116" value="25"></label><button class="btn" id="undo">撤销</button><button class="btn" id="reset">重置</button></nav>
+<div id="paintbox"><canvas id="editor"></canvas></div><div class="spread wrap"><label class="check"><input id="overlay" type="checkbox">红色显示保留区</label><div class="row"><button class="btn" data-close>取消</button><button class="btn primary" id="apply">应用调整</button></div></div></dialog>
+<dialog id="guide"><div class="spread"><h2>如何制作首图</h2><button class="btn square" data-close data-icon="x" aria-label="关闭"></button></div>
+<p>点击「选择首图」，也可以直接拖入或粘贴图片。支持 25 MB 以内的 PNG、JPG 和 WebP，边长 64 至 4096 像素，总像素不超过 900 万。</p>
+<p>橙色「一只鼠标 还能当录音笔」AM60 原版首图可自动匹配专用版式，保留鼠标、文字、品牌标志和赠品。默认固定原布局。页面示例取自选题库的公开封面。</p>
+<p>其他图片会按颜色提取前景。放大后点击「对比原图」检查文字和商品边缘。若有遗漏，可调整保留区域，或选「整图加框」保留整张图片。</p>
+<p>「换一批」切换背景和场景。「一键生成 10 张」按原尺寸生成 PNG，可以单张下载或打包下载。所有合成都在浏览器内完成，关闭网页前请下载。</p>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>
